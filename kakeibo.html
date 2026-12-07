@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家計">
+<title>家計簿</title>
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<iframe id="app" title="家計簿" allow="clipboard-write"></iframe>
+<script>
+// このページのURLの ?page= などを、そのままアプリに渡す
+document.getElementById('app').src = 'https://script.google.com/macros/s/AKfycbx_Krbrv6Qih8x-1vhGZwywZsm3qA_pG6GOLRj_xc61d17vIKd_E6BCcntVGKdjCjnOYQ/exec' + window.location.search;
+</script>
+</body>
+</html>
