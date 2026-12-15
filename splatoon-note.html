@@ -3329,7 +3329,7 @@ function injectMaps(){
    const img=document.createElement('img');
    img.src='maps/'+MAP_IMAGES[t]+'.jpg';
    img.alt=t; img.loading='lazy';
-   img.style.cssText='width:100%;height:auto;display:block;border-radius:8px;margin:4px 0';
+   img.style.cssText='width:100%;max-width:100%;height:auto;display:block;border-radius:8px;margin:4px 0;box-sizing:border-box;object-fit:contain';el.style.overflow='hidden';el.style.boxSizing='border-box';
    el.prepend(img);
   }
  });
