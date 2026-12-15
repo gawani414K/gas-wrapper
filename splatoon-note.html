@@ -3319,5 +3319,22 @@ window.SPLA_NOTE_ASSETS = {
   renderReqCount();
 })();
 </script>
-</body>
+<script>
+const MAP_IMAGES={"ユノハナ大渓谷": "yunohana", "ゴンズイ地区": "gonzui", "ヤガラ市場": "yagara", "マテガイ放水路": "mategai", "ナメロウ金属": "namerou", "マサバ海峡大橋": "masaba", "キンメダイ美術館": "kinmedai", "マヒマヒリゾート＆スパ": "mahimahi", "海女美術大学": "amabi", "チョウザメ造船": "chouzame", "ザトウマーケット": "zatou", "スメーシーワールド": "sumeshi", "クサヤ温泉": "kusaya", "ヒラメが丘団地": "hirame", "ナンプラー遺跡": "nanpura", "マンタマリア号": "manta", "タラポートショッピングパーク": "taraport", "コンブトラック": "konbu", "タカアシ経済特区": "takaashi", "オヒョウ海運": "ohyou", "バイガイ亭": "baigai-upper", "ネギトロ炭鉱": "negitoro", "カジキ空港": "kajiki", "リュウグウターミナル": "ryuguu", "デカライン高架下": "dekaline"};
+function injectMaps(){
+ document.querySelectorAll('*').forEach(el=>{
+  const t=(el.textContent||'').trim();
+  if(MAP_IMAGES[t] && !el.dataset.mapDone){
+   el.dataset.mapDone=1;
+   const img=document.createElement('img');
+   img.src='maps/'+MAP_IMAGES[t]+'.jpg';
+   img.alt=t; img.loading='lazy';
+   img.style.cssText='width:100%;height:auto;display:block;border-radius:8px;margin:4px 0';
+   el.appendChild(img);
+  }
+ });
+}
+new MutationObserver(injectMaps).observe(document.body,{childList:true,subtree:true});
+injectMaps();
+</script></body>
 </html>
