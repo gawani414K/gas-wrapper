@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<!-- スプラノート 1ファイル版。自動生成（python3 build_single.py）。手で直さない。元：splatoon-note-20261215/ -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2330">
+<title>スプラノート</title>
+<style>
+/* スプラノート。外部フォント・外部画像は使わない。スマホ幅を基本にする */
+:root {
+  --bg: #f4f4f8;
+  --panel: #ffffff;
+  --ink: #1f2330;
+  --muted: #5d6475;
+  --line: #d9dce5;
+  --field: #b9bdc9;
+  --accent: #c8006a;
+  --focus: #1a73e8;
+  --danger: #b3261e;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: #fff;
+}
+.top h1 { font-size: 18px; margin: 0; }
+.badge {
+  font-size: 12px;
+  font-weight: 400;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.req-btn {
+  background: var(--accent);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 6px 18px;
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+main { max-width: 760px; margin: 0 auto; padding: 12px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  scroll-margin-top: 72px; /* 固定ヘッダーの下に隠れないように */
+}
+.req-panel { max-width: 736px; margin: 12px auto; border-color: var(--accent); }
+@media (max-width: 760px) { .req-panel { margin: 12px; } }
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+  padding-left: 8px;
+  border-left: 4px solid var(--accent);
+}
+.sub-title { font-size: 15px; margin: 16px 0 6px; }
+
+label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+select,
+input[type="search"],
+textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 16px; /* iPhone で入力時に拡大されないように 16px 以上 */
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  padding: 9px 10px;
+  margin-top: 4px;
+  min-height: 44px;
+}
+textarea { min-height: 120px; resize: vertical; }
+.req-panel textarea { min-height: 84px; }
+
+button { font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.primary {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 700;
+  min-height: 44px;
+}
+.ghost {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  padding: 9px 14px;
+  min-height: 44px;
+}
+.small {
+  font-size: 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  padding: 4px 12px;
+  min-height: 36px;
+}
+.danger { color: var(--danger); border-color: #e3b4b0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.count { font-size: 12px; color: var(--muted); text-align: right; margin: 2px 0 0; }
+.count.over { color: var(--danger); font-weight: 700; }
+.error { color: var(--danger); font-size: 14px; margin: 6px 0 0; }
+.muted { color: var(--muted); font-size: 13px; font-weight: 400; }
+.hint { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.empty { color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
+
+.warn {
+  max-width: 736px;
+  margin: 12px auto 0;
+  padding: 10px 12px;
+  background: #fff4d6;
+  border: 1px solid #e6c25a;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-line;
+}
+@media (max-width: 760px) { .warn { margin: 12px 12px 0; } }
+
+/* ブキ種別アイコン（icons/ の自作SVG。大きさは必ずここで決める） */
+.type-icon { width: 20px; height: 20px; flex: none; vertical-align: middle; }
+.type-icon.small { width: 18px; height: 18px; }
+.chip-icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; }
+
+/* 種別の絞り込み：アイコン付きのタイル（中身はラジオボタン）。スマホは4列×3段 */
+.type-field { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.type-field legend { font-size: 13px; color: var(--muted); padding: 0; margin: 0 0 4px; }
+.type-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+@media (min-width: 560px) { .type-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .type-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.type-tile { position: relative; display: block; margin: 0; color: var(--ink); font-size: 11px; }
+/* 6文字の種別名（ストリンガー等）が 360〜374px 幅の4列で収まるように少し小さく */
+@media (max-width: 374px) { .type-tile { font-size: 10px; } }
+.type-tile input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.tile-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 5px 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tile-body .type-icon { width: 28px; height: 28px; }
+.type-tile input:checked + .tile-body { border: 2px solid var(--accent); padding: 4px 1px; background: #fde4f1; font-weight: 700; }
+.type-tile input:focus-visible + .tile-body { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ルールのタイル（メモをルールごとに分ける。中身はラジオボタン）。スマホは4列×2段、広い画面は1段 */
+.rule-field { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.rule-field legend { font-size: 13px; color: var(--muted); padding: 0; margin: 0 0 4px; }
+.rule-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+@media (min-width: 560px) { .rule-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .rule-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rule-tile { position: relative; display: block; margin: 0; color: var(--ink); font-size: 12px; }
+/* 6文字の名前（サーモンラン等）が 360〜374px 幅の4列で収まるように少し小さく */
+@media (max-width: 374px) { .rule-tile { font-size: 11px; } }
+.rule-tile input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.rule-tile .tile-body { min-height: 52px; }
+.rule-name { font-weight: 700; }
+.rule-count { font-size: 11px; color: var(--muted); }
+.rule-tile input:checked + .tile-body { border: 2px solid var(--accent); padding: 4px 1px; background: #fde4f1; }
+.rule-tile input:checked + .tile-body .rule-count { color: var(--ink); }
+.rule-tile input:focus-visible + .tile-body { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ステージのマップ（16:9。画像が無いステージは枠と文字だけ） */
+.stage-map { margin: -4px 0 12px; }
+.map-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #2a2f3d; border-radius: 10px; }
+.map-caption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.map-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+  width: 100%;
+  border: 2px dashed var(--field);
+  border-radius: 10px;
+  background: repeating-linear-gradient(45deg, #f7f7fa, #f7f7fa 10px, #eef0f5 10px, #eef0f5 20px);
+  color: var(--muted);
+  text-align: center;
+  padding: 8px;
+}
+.map-stage { font-weight: 700; color: var(--ink); }
+.map-note { font-size: 13px; }
+
+/* ギアパワー（部位ごとにメイン1＋サブ3）。スマホは1列、広い画面は2列 */
+.gear-title { font-size: 14px; margin: 0 0 4px; }
+.powers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 8px; }
+@media (min-width: 560px) { .powers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.power-row { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); }
+.power-name { flex: none; width: 3.5em; font-size: 12px; color: var(--muted); }
+.power-row select { margin-top: 0; min-width: 0; }
+.power-main .power-name { font-weight: 700; color: var(--ink); }
+.power-summary { font-size: 13px; margin: -4px 0 8px; color: var(--ink); background: #e6edfc; border-radius: 8px; padding: 4px 8px; }
+
+/* 選んだブキの種別（.info より後ろの .info の余白に負けないよう2クラスで指定。上のセレクトに寄せる） */
+.info.weapon-info { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: -6px 0 8px; }
+
+/* ブキ一覧：種別の見出し（スクロールしても上に残る）＋アイコン付きのボタン */
+.gear-box,
+.list-box { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 4px; }
+.gear-box summary,
+.list-box summary { cursor: pointer; font-weight: 700; padding: 8px 0; min-height: 44px; }
+.weapon-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 8px 8px;
+  margin: 0 0 8px;
+}
+.wl-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 6px;
+  background: var(--panel);
+  font-size: 14px;
+}
+.wl-items { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.wl-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--field);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+}
+.wl-item[aria-current="true"] { border: 2px solid var(--accent); padding: 3px 11px 3px 7px; background: #fde4f1; font-weight: 700; }
+.gear-slot { margin: 6px 0 14px; }
+.gear-slot label { margin-bottom: 4px; }
+.info { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+
+.sel-summary { font-size: 14px; margin: 0 0 8px; word-break: break-word; }
+.edit-banner {
+  background: #e8f0fe;
+  border: 1px solid #aecbfa;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); min-height: 44px; margin: 0; }
+.check input { width: 20px; height: 20px; margin: 0; flex: none; }
+
+.item-list { list-style: none; margin: 0; padding: 0; }
+.item {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+}
+.note.editing { border-color: var(--focus); box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.25); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.chip { font-size: 12px; background: #eef0f5; border-radius: 999px; padding: 2px 8px; }
+.chip-rule { background: #fff0c2; font-weight: 700; }
+.chip-weapon { background: #fde4f1; }
+.chip-stage { background: #e1f3e5; }
+.chip-head, .chip-clothing, .chip-shoes { background: #e6edfc; }
+.note-powers { list-style: none; margin: 0 0 6px; padding: 4px 8px; font-size: 12px; background: #f3f6fd; border-radius: 8px; }
+.note-powers li { overflow-wrap: anywhere; }
+.note-powers .power-total { font-weight: 700; }
+.item-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; }
+.item-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.when { font-size: 12px; color: var(--muted); }
+.btns { display: flex; gap: 6px; }
+
+.copy-area { margin-top: 8px; font-size: 14px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: calc(100% - 32px);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.toast.error { background: var(--danger); }
+
+footer { max-width: 760px; margin: 0 auto; padding: 0 16px 80px; font-size: 12px; color: var(--muted); }
+footer p { margin: 4px 0; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>スプラノート</h1>
+  <button id="reqToggle" type="button" class="req-btn" aria-expanded="false" aria-controls="reqPanel">要望</button>
+</header>
+
+<div id="warn" class="warn" role="alert" hidden></div>
+
+<section id="reqPanel" class="panel req-panel" aria-labelledby="reqTitle" hidden>
+  <h2 id="reqTitle">要望を書く</h2>
+  <p class="hint">送信はしません。この端末のブラウザの中にだけ残ります。</p>
+  <label for="reqText">ほしい機能・直してほしいところ</label>
+  <textarea id="reqText" rows="3" placeholder="例：メモに画像を付けたい"></textarea>
+  <p id="reqCount" class="count">0/1000</p>
+  <p id="reqError" class="error" role="alert" hidden></p>
+  <div class="actions">
+    <button id="reqAdd" type="button" class="primary">要望を残す</button>
+    <button id="reqClose" type="button" class="ghost">閉じる</button>
+  </div>
+  <h3 class="sub-title">要望リスト <span id="reqNum" class="muted">0件</span></h3>
+  <p id="reqEmpty" class="empty">まだ要望はありません</p>
+  <ul id="reqList" class="item-list"></ul>
+  <div class="actions">
+    <button id="reqCopy" type="button" class="ghost">要望をまとめてコピー</button>
+  </div>
+  <textarea id="reqCopyArea" class="copy-area" rows="5" readonly aria-label="コピー用の要望一覧" hidden></textarea>
+</section>
+
+<main>
+  <section class="panel" aria-labelledby="pickTitle">
+    <h2 id="pickTitle">選ぶ</h2>
+    <fieldset class="rule-field">
+      <legend>ルール（メモをルールごとに分ける）</legend>
+      <div id="ruleTiles" class="rule-tiles"></div>
+      <p id="ruleInfo" class="info" hidden></p>
+    </fieldset>
+    <fieldset class="type-field">
+      <legend>ブキの種別</legend>
+      <div id="weaponTypeTiles" class="type-tiles"></div>
+    </fieldset>
+    <label for="weaponQuery">ブキ名で絞り込み
+      <input id="weaponQuery" type="search" placeholder="例：わかば" autocomplete="off">
+    </label>
+    <label for="weapon">ブキ
+      <select id="weapon"></select>
+    </label>
+    <p id="weaponInfo" class="info weapon-info">未選択</p>
+    <details class="list-box">
+      <summary>ブキ一覧から選ぶ<span id="weaponListCount" class="muted"></span></summary>
+      <div id="weaponList" class="weapon-list"></div>
+    </details>
+    <label for="stage">ステージ
+      <select id="stage"></select>
+    </label>
+    <figure id="stageMap" class="stage-map" hidden></figure>
+
+    <details id="gearBox" class="gear-box">
+      <summary>ギアとギアパワー（任意）<span id="gearCount" class="muted"></span></summary>
+      <p id="gearHint" class="hint" hidden>サーモンランではギアの効果はありません（メモに付けることはできます）。</p>
+      <div class="gear-slot">
+        <h3 class="gear-title">アタマ</h3>
+        <label for="gearQuery-head">名前で絞り込み
+          <input id="gearQuery-head" type="search" placeholder="例：キャップ" autocomplete="off">
+        </label>
+        <select id="gear-head" aria-label="アタマのギア"></select>
+        <p id="gearInfo-head" class="info">未選択</p>
+        <div id="powers-head" class="powers"></div>
+      </div>
+      <div class="gear-slot">
+        <h3 class="gear-title">フク</h3>
+        <label for="gearQuery-clothing">名前で絞り込み
+          <input id="gearQuery-clothing" type="search" placeholder="例：パーカー" autocomplete="off">
+        </label>
+        <select id="gear-clothing" aria-label="フクのギア"></select>
+        <p id="gearInfo-clothing" class="info">未選択</p>
+        <div id="powers-clothing" class="powers"></div>
+      </div>
+      <div class="gear-slot">
+        <h3 class="gear-title">クツ</h3>
+        <label for="gearQuery-shoes">名前で絞り込み
+          <input id="gearQuery-shoes" type="search" placeholder="例：スニーカー" autocomplete="off">
+        </label>
+        <select id="gear-shoes" aria-label="クツのギア"></select>
+        <p id="gearInfo-shoes" class="info">未選択</p>
+        <div id="powers-shoes" class="powers"></div>
+      </div>
+    </details>
+
+    <div class="actions">
+      <button id="clearSel" type="button" class="ghost">選択をすべて外す</button>
+    </div>
+  </section>
+
+  <section id="memoEditor" class="panel" aria-labelledby="memoTitle">
+    <h2 id="memoTitle">メモを書く</h2>
+    <p id="editBanner" class="edit-banner" hidden></p>
+    <p id="selSummary" class="sel-summary"></p>
+    <p id="powerSummary" class="power-summary" hidden></p>
+    <label for="memoText">メモ</label>
+    <textarea id="memoText" rows="5" placeholder="例：初動は左ルートで高台へ。エリアは左の壁沿いから塗る"></textarea>
+    <p id="memoCount" class="count">0/2000</p>
+    <p id="memoError" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button id="memoSave" type="button" class="primary">メモを保存</button>
+      <button id="memoCancel" type="button" class="ghost" hidden>編集をやめる</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="listTitle">
+    <h2 id="listTitle">メモ一覧</h2>
+    <label class="check" for="onlyRelated">
+      <input id="onlyRelated" type="checkbox" checked>
+      選んだルール・ブキ・ステージに関係するメモだけ表示
+    </label>
+    <p id="listCount" class="muted"></p>
+    <p id="listEmpty" class="empty" hidden></p>
+    <ul id="noteList" class="item-list"></ul>
+  </section>
+</main>
+
+<footer>
+  <p>スプラノートは送信・公開をしません。メモと要望はこの端末のブラウザの中（localStorage）にだけ保存されます。ブラウザのデータを消すとメモも消えます。</p>
+  <p id="dataInfo"></p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ---- data.js ---- */
+// 自動生成ファイル。手で編集しない（作り直し: python3 build_data.py）。
+// 元データは claude-projects 内の既存ファイル（sources に sha256 を記録）。
+window.SPLA_NOTE_DATA = {
+"sources":[
+{"path":"splatoon-board-web/lib/board/stages.json","sha256":"b24ceca570e5336a1ec013b65557fe7163519b9b75a61e1b476fd3f200a6b4b3"},
+{"path":"splatoon-board-web/lib/board/weapons.json","sha256":"ba1b18531349a56bce9834d9b93b64a600a1a0a8ab284817ef7ca94a2ccde21c"},
+{"path":"splatoon-board-web/lib/gear/gear-master.json","sha256":"cf09c4c198ef0a939e26b1217806e86a3e0b23ed4f02e38be3e497540d22df4f"},
+{"path":"splatoon-board-web/lib/gear/abilities.ts","sha256":"53d70832738a1471080a8861563526c318c69991f5590d24dd46d3b787e56493"},
+{"path":"splatoon-weapon-bot/weapon_filter.py","sha256":"3a4f5066f5a8b5f7f1be9b40a7d0804ee3c66f3cb7f5915b356975095c6c974c"},
+{"path":"splatoon-weapon-bot/weapon_overrides.json","sha256":"ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"},
+{"path":"splatoon-board-web/lib/board/rules.json","sha256":"4bf433f92bc739eafadb1a090f3a4d9a1117d3de80cd44abad4fd97d0e3495d6"},
+{"path":"splatoon-weapon-bot/omikuji_data.py","sha256":"f9283c48b5e793a41608e9fae3a6bc7baf24c74ba340ec4cb27316c1a6b72742"}
+],
+"rules":[
+{"name":"ナワバリバトル","label":"ナワバリ","salmon":false},
+{"name":"ガチエリア","label":"ガチエリア","salmon":false},
+{"name":"ガチヤグラ","label":"ガチヤグラ","salmon":false},
+{"name":"ガチホコバトル","label":"ガチホコ","salmon":false},
+{"name":"ガチアサリ","label":"ガチアサリ","salmon":false},
+{"name":"サーモンラン","label":"サーモンラン","salmon":true}
+],
+"stages":["ユノハナ大渓谷","ゴンズイ地区","ヤガラ市場","マテガイ放水路","ナメロウ金属","クサヤ温泉","ヒラメが丘団地","マサバ海峡大橋","キンメダイ美術館","マヒマヒリゾート&スパ","海女美術大学","チョウザメ造船","ザトウマーケット","スメーシーワールド","ナンプラー遺跡","マンタマリア号","タラポートショッピングパーク","コンブトラック","タカアシ経済特区","オヒョウ海運","バイガイ亭","ネギトロ炭鉱","カジキ空港","リュウグウターミナル","デカライン高架下"],
+"salmonStages":["アラマキ砦","ムニ・エール海洋発電所","シェケナダム","難破船ドン・ブラコ","すじこジャンクション跡","トキシラズいぶし工房","どんぴこ闘技場"],
+"weaponTypes":["シューター","ブラスター","ローラー","フデ","チャージャー","スロッシャー","スピナー","マニューバー","シェルター","ストリンガー","ワイパー"],
+"weapons":[
+{"name":"スプラシューター","type":"シューター"},
+{"name":"ヒーローシューター レプリカ","type":"シューター"},
+{"name":"スプラシューターコラボ","type":"シューター"},
+{"name":"オーダーシューター レプリカ","type":"シューター"},
+{"name":"オクタシューター レプリカ","type":"シューター"},
+{"name":"スプラシューター煌","type":"シューター"},
+{"name":".96ガロン","type":"シューター"},
+{"name":".96ガロンデコ","type":"シューター"},
+{"name":".96ガロン爪","type":"シューター"},
+{"name":"シャープマーカー","type":"シューター"},
+{"name":"シャープマーカーネオ","type":"シューター"},
+{"name":"シャープマーカーGECK","type":"シューター"},
+{"name":"わかばシューター","type":"シューター"},
+{"name":"もみじシューター","type":"シューター"},
+{"name":".52ガロン","type":"シューター"},
+{"name":".52ガロンデコ","type":"シューター"},
+{"name":"H3リールガン","type":"シューター"},
+{"name":"H3リールガンD","type":"シューター"},
+{"name":"H3リールガンSNAK","type":"シューター"},
+{"name":"L3リールガン","type":"シューター"},
+{"name":"L3リールガンD","type":"シューター"},
+{"name":"L3リールガン箔","type":"シューター"},
+{"name":"N-ZAP85","type":"シューター"},
+{"name":"N-ZAP89","type":"シューター"},
+{"name":"ジェットスイーパー","type":"シューター"},
+{"name":"ジェットスイーパーカスタム","type":"シューター"},
+{"name":"ジェットスイーパーCOBR","type":"シューター"},
+{"name":"プライムシューター","type":"シューター"},
+{"name":"プライムシューターコラボ","type":"シューター"},
+{"name":"プライムシューターFRZN","type":"シューター"},
+{"name":"プロモデラーMG","type":"シューター"},
+{"name":"プロモデラーRG","type":"シューター"},
+{"name":"プロモデラー彩","type":"シューター"},
+{"name":"ボールドマーカー","type":"シューター"},
+{"name":"ボールドマーカーネオ","type":"シューター"},
+{"name":"ボトルガイザー","type":"シューター"},
+{"name":"ボトルガイザーフォイル","type":"シューター"},
+{"name":"スペースシューター","type":"シューター"},
+{"name":"スペースシューターコラボ","type":"シューター"},
+{"name":"ロングブラスター","type":"ブラスター"},
+{"name":"ホットブラスター","type":"ブラスター"},
+{"name":"ホットブラスターカスタム","type":"ブラスター"},
+{"name":"ホットブラスター艶","type":"ブラスター"},
+{"name":"クラッシュブラスター","type":"ブラスター"},
+{"name":"クラッシュブラスターネオ","type":"ブラスター"},
+{"name":"Rブラスターエリート","type":"ブラスター"},
+{"name":"Rブラスターエリートデコ","type":"ブラスター"},
+{"name":"RブラスターエリートWNTR","type":"ブラスター"},
+{"name":"ノヴァブラスター","type":"ブラスター"},
+{"name":"ノヴァブラスターネオ","type":"ブラスター"},
+{"name":"オーダーブラスター レプリカ","type":"ブラスター"},
+{"name":"ラピッドブラスター","type":"ブラスター"},
+{"name":"ラピッドブラスターデコ","type":"ブラスター"},
+{"name":"S-BLAST92","type":"ブラスター"},
+{"name":"S-BLAST91","type":"ブラスター"},
+{"name":"ロングブラスターカスタム","type":"ブラスター"},
+{"name":"ダイナモローラー","type":"ローラー"},
+{"name":"ダイナモローラーテスラ","type":"ローラー"},
+{"name":"ダイナモローラー冥","type":"ローラー"},
+{"name":"スプラローラー","type":"ローラー"},
+{"name":"スプラローラーコラボ","type":"ローラー"},
+{"name":"オーダーローラー レプリカ","type":"ローラー"},
+{"name":"ヴァリアブルローラー","type":"ローラー"},
+{"name":"ヴァリアブルローラーフォイル","type":"ローラー"},
+{"name":"カーボンローラー","type":"ローラー"},
+{"name":"カーボンローラーデコ","type":"ローラー"},
+{"name":"カーボンローラーANGL","type":"ローラー"},
+{"name":"ワイドローラー","type":"ローラー"},
+{"name":"ワイドローラーコラボ","type":"ローラー"},
+{"name":"ワイドローラー惑","type":"ローラー"},
+{"name":"パブロ","type":"フデ"},
+{"name":"パブロ・ヒュー","type":"フデ"},
+{"name":"ホクサイ","type":"フデ"},
+{"name":"ホクサイ・ヒュー","type":"フデ"},
+{"name":"オーダーブラシ レプリカ","type":"フデ"},
+{"name":"ホクサイ彗","type":"フデ"},
+{"name":"フィンセント","type":"フデ"},
+{"name":"フィンセント・ヒュー","type":"フデ"},
+{"name":"フィンセントBRNZ","type":"フデ"},
+{"name":"リッター4K","type":"チャージャー"},
+{"name":"リッター4Kカスタム","type":"チャージャー"},
+{"name":"4Kスコープカスタム","type":"チャージャー"},
+{"name":"スプラチャージャー","type":"チャージャー"},
+{"name":"スプラチャージャーコラボ","type":"チャージャー"},
+{"name":"オーダーチャージャー レプリカ","type":"チャージャー"},
+{"name":"スプラチャージャーFRST","type":"チャージャー"},
+{"name":"14式竹筒銃・甲","type":"チャージャー"},
+{"name":"スクイックリンα","type":"チャージャー"},
+{"name":"スクイックリンβ","type":"チャージャー"},
+{"name":"ソイチューバー","type":"チャージャー"},
+{"name":"ソイチューバーカスタム","type":"チャージャー"},
+{"name":"スプラスコープ","type":"チャージャー"},
+{"name":"スプラスコープコラボ","type":"チャージャー"},
+{"name":"スプラスコープFRST","type":"チャージャー"},
+{"name":"4Kスコープ","type":"チャージャー"},
+{"name":"R-PEN/5H","type":"チャージャー"},
+{"name":"R-PEN/5B","type":"チャージャー"},
+{"name":"14式竹筒銃・乙","type":"チャージャー"},
+{"name":"スクリュースロッシャー","type":"スロッシャー"},
+{"name":"スクリュースロッシャーネオ","type":"スロッシャー"},
+{"name":"エクスプロッシャー","type":"スロッシャー"},
+{"name":"エクスプロッシャーカスタム","type":"スロッシャー"},
+{"name":"オーバーフロッシャー","type":"スロッシャー"},
+{"name":"オーバーフロッシャーデコ","type":"スロッシャー"},
+{"name":"バケットスロッシャー","type":"スロッシャー"},
+{"name":"バケットスロッシャーデコ","type":"スロッシャー"},
+{"name":"オーダースロッシャー レプリカ","type":"スロッシャー"},
+{"name":"ヒッセン","type":"スロッシャー"},
+{"name":"ヒッセン・ヒュー","type":"スロッシャー"},
+{"name":"ヒッセンASH","type":"スロッシャー"},
+{"name":"モップリン","type":"スロッシャー"},
+{"name":"モップリンD","type":"スロッシャー"},
+{"name":"モップリン角","type":"スロッシャー"},
+{"name":"ハイドラント","type":"スピナー"},
+{"name":"ハイドラント圧","type":"スピナー"},
+{"name":"クーゲルシュライバー","type":"スピナー"},
+{"name":"クーゲルシュライバー・ヒュー","type":"スピナー"},
+{"name":"スプラスピナー","type":"スピナー"},
+{"name":"スプラスピナーコラボ","type":"スピナー"},
+{"name":"スプラスピナーPYTN","type":"スピナー"},
+{"name":"ノーチラス47","type":"スピナー"},
+{"name":"ノーチラス79","type":"スピナー"},
+{"name":"バレルスピナー","type":"スピナー"},
+{"name":"バレルスピナーデコ","type":"スピナー"},
+{"name":"オーダースピナー レプリカ","type":"スピナー"},
+{"name":"イグザミナー","type":"スピナー"},
+{"name":"イグザミナー・ヒュー","type":"スピナー"},
+{"name":"ハイドラントカスタム","type":"スピナー"},
+{"name":"ケルビン525","type":"マニューバー"},
+{"name":"ケルビン525デコ","type":"マニューバー"},
+{"name":"クアッドホッパーブラック","type":"マニューバー"},
+{"name":"クアッドホッパーホワイト","type":"マニューバー"},
+{"name":"スパッタリー","type":"マニューバー"},
+{"name":"スパッタリー・ヒュー","type":"マニューバー"},
+{"name":"スパッタリーOWL","type":"マニューバー"},
+{"name":"スプラマニューバー","type":"マニューバー"},
+{"name":"スプラマニューバーコラボ","type":"マニューバー"},
+{"name":"オーダーマニューバー レプリカ","type":"マニューバー"},
+{"name":"スプラマニューバー耀","type":"マニューバー"},
+{"name":"デュアルスイーパー","type":"マニューバー"},
+{"name":"デュアルスイーパーカスタム","type":"マニューバー"},
+{"name":"デュアルスイーパー蹄","type":"マニューバー"},
+{"name":"ガエンFF","type":"マニューバー"},
+{"name":"ガエンFFカスタム","type":"マニューバー"},
+{"name":"スパイガジェット","type":"シェルター"},
+{"name":"スパイガジェットソレーラ","type":"シェルター"},
+{"name":"スパイガジェット繚","type":"シェルター"},
+{"name":"キャンピングシェルター","type":"シェルター"},
+{"name":"キャンピングシェルターソレーラ","type":"シェルター"},
+{"name":"キャンピングシェルターCREM","type":"シェルター"},
+{"name":"パラシェルター","type":"シェルター"},
+{"name":"パラシェルターソレーラ","type":"シェルター"},
+{"name":"オーダーパラシェルター レプリカ","type":"シェルター"},
+{"name":"24式張替傘・甲","type":"シェルター"},
+{"name":"24式張替傘・乙","type":"シェルター"},
+{"name":"トライストリンガー","type":"ストリンガー"},
+{"name":"トライストリンガーコラボ","type":"ストリンガー"},
+{"name":"オーダーストリンガー レプリカ","type":"ストリンガー"},
+{"name":"トライストリンガー燈","type":"ストリンガー"},
+{"name":"LACT-450","type":"ストリンガー"},
+{"name":"LACT-450デコ","type":"ストリンガー"},
+{"name":"LACT-450MILK","type":"ストリンガー"},
+{"name":"フルイドV","type":"ストリンガー"},
+{"name":"フルイドVカスタム","type":"ストリンガー"},
+{"name":"ドライブワイパー","type":"ワイパー"},
+{"name":"ドライブワイパーデコ","type":"ワイパー"},
+{"name":"ドライブワイパーRUST","type":"ワイパー"},
+{"name":"ジムワイパー","type":"ワイパー"},
+{"name":"ジムワイパー・ヒュー","type":"ワイパー"},
+{"name":"オーダーワイパー レプリカ","type":"ワイパー"},
+{"name":"ジムワイパー封","type":"ワイパー"},
+{"name":"デンタルワイパーミント","type":"ワイパー"},
+{"name":"デンタルワイパースミ","type":"ワイパー"}
+],
+"gearCategories":[
+{"key":"head","label":"アタマ"},
+{"key":"clothing","label":"フク"},
+{"key":"shoes","label":"クツ"}
+],
+"abilities":{"common":["インク効率アップ（メイン）","インク効率アップ（サブ）","インク回復力アップ","ヒト移動速度アップ","イカダッシュ速度アップ","スペシャル増加量アップ","スペシャル減少量ダウン","スペシャル性能アップ","復活時間短縮","スーパージャンプ時間短縮","サブ性能アップ","相手インク影響軽減","サブ影響軽減","アクション強化"],"exclusive":{"head":["スタートダッシュ","ラストスパート","逆境強化","カムバック"],"clothing":["イカニンジャ","リベンジ","サーマルインク","復活ペナルティアップ","追加ギアパワー倍化"],"shoes":["ステルスジャンプ","対物攻撃力アップ","受け身術"]},"maxSubs":3},
+"maps":[],
+"gear":{
+"head":[
+{"key":"head-10003","name":"イカタコピアス","brand":"タタキケンサキ","main":"スーパージャンプ時間短縮"},
+{"key":"head-25000","name":"イカパッチン","brand":"amiibo","main":"イカダッシュ速度アップ"},
+{"key":"head-25001","name":"サムライヘルメット","brand":"amiibo","main":"スーパージャンプ時間短縮"},
+{"key":"head-25002","name":"パワードマスク","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"head-25003","name":"イカクリップ","brand":"amiibo","main":"スタートダッシュ"},
+{"key":"head-25004","name":"イカカゲマスク乙","brand":"amiibo","main":"復活時間短縮"},
+{"key":"head-25005","name":"パワードマスク オリジン","brand":"amiibo","main":"相手インク影響軽減"},
+{"key":"head-25006","name":"ヒメイトクラウンS","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"head-25007","name":"イイダチヘッドホン","brand":"amiibo","main":"スペシャル減少量ダウン"},
+{"key":"head-25008","name":"エンチャントハット","brand":"amiibo","main":"インク効率アップ（メイン）"},
+{"key":"head-25009","name":"タコティカルなヘルム","brand":"amiibo","main":"スペシャル増加量アップ"},
+{"key":"head-25010","name":"ひれおくん","brand":"amiibo","main":"カムバック"},
+{"key":"head-25011","name":"オシャブリボーン","brand":"amiibo","main":"アクション強化"},
+{"key":"head-25012","name":"タコハチ","brand":"amiibo","main":"インク効率アップ（サブ）"},
+{"key":"head-25013","name":"バーサークヘル","brand":"amiibo","main":"スペシャル性能アップ"},
+{"key":"head-25016","name":"イカカゲマスク甲","brand":"amiibo","main":"復活時間短縮"},
+{"key":"head-25017","name":"ヒメイトクラウンL","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"head-25018","name":"ホホジロノオモテ","brand":"amiibo","main":"サブ性能アップ"},
+{"key":"head-25019","name":"オナガノオモテ","brand":"amiibo","main":"ヒト移動速度アップ"},
+{"key":"head-25020","name":"マンダノオモテ","brand":"amiibo","main":"ラストスパート"},
+{"key":"head-25021","name":"ワールドMCクラウン","brand":"amiibo","main":"インク回復力アップ"},
+{"key":"head-25022","name":"ワールドDJヘッドホン","brand":"amiibo","main":"逆境強化"},
+{"key":"head-1000","name":"ウーニーズBBキャップ","brand":"ホタックス","main":"サブ性能アップ"},
+{"key":"head-1001","name":"キャンプキャップ","brand":"シグレニ","main":"イカダッシュ速度アップ"},
+{"key":"head-1002","name":"ヤコメッシュ","brand":"ヤコ","main":"サブ影響軽減"},
+{"key":"head-1003","name":"ビバレッジキャップ","brand":"ホタックス","main":"インク効率アップ（サブ）"},
+{"key":"head-1004","name":"チドリキャップ","brand":"ホタックス","main":"スタートダッシュ"},
+{"key":"head-1005","name":"イカベーダーキャップ","brand":"ホタックス","main":"スペシャル増加量アップ"},
+{"key":"head-1006","name":"カモメッシュ","brand":"ホッコリー","main":"イカダッシュ速度アップ"},
+{"key":"head-1007","name":"5パネルキャップ","brand":"エゾッコ","main":"カムバック"},
+{"key":"head-1008","name":"エゾッコメッシュ","brand":"エゾッコ","main":"スーパージャンプ時間短縮"},
+{"key":"head-1009","name":"バックワードキャップ","brand":"エゾッコ","main":"復活時間短縮"},
+{"key":"head-1010","name":"2ラインメッシュ","brand":"クラーゲス","main":"スペシャル減少量ダウン"},
+{"key":"head-1011","name":"ジェットキャップ","brand":"ホッコリー","main":"スペシャル減少量ダウン"},
+{"key":"head-1012","name":"テッカサイクルキャップ","brand":"アイロニック","main":"サブ性能アップ"},
+{"key":"head-1014","name":"チャリキング帽","brand":"アロメ","main":"サブ影響軽減"},
+{"key":"head-1018","name":"ロングビルキャップ","brand":"クラーゲス","main":"インク回復力アップ"},
+{"key":"head-1019","name":"キングフリップメッシュ","brand":"エンペリー","main":"ヒト移動速度アップ"},
+{"key":"head-1020","name":"ヒッコリーワークキャップ","brand":"クラーゲス","main":"スペシャル性能アップ"},
+{"key":"head-1021","name":"ウールウーニーズクラシック","brand":"クラーゲス","main":"カムバック"},
+{"key":"head-1023","name":"クラゲーダーキャップ","brand":"ホタックス","main":"インク効率アップ（サブ）"},
+{"key":"head-1024","name":"ハウスタグデニムCAP","brand":"ジモン","main":"スペシャル増加量アップ"},
+{"key":"head-1025","name":"フグハンチング","brand":"ホッコリー","main":"スーパージャンプ時間短縮"},
+{"key":"head-1026","name":"ドゥーラグキャップガサネ","brand":"ホタックス","main":"アクション強化"},
+{"key":"head-1027","name":"フライトぼう","brand":"ジモン","main":"相手インク影響軽減"},
+{"key":"head-1028","name":"シェーディングキャップ スミ","brand":"バラズシ","main":"スペシャル性能アップ"},
+{"key":"head-1029","name":"コーラルキャップ","brand":"ホタックス","main":"インク効率アップ（メイン）"},
+{"key":"head-1030","name":"イシダイストライプスキャップ","brand":"ホタックス","main":"インク効率アップ（メイン）"},
+{"key":"head-1031","name":"マリンキャップ","brand":"ジモン","main":"復活時間短縮"},
+{"key":"head-1032","name":"フライカーキャップ","brand":"バラズシ","main":"相手インク影響軽減"},
+{"key":"head-1033","name":"グンチンハ","brand":"ロッケンベルグ","main":"インク効率アップ（メイン）"},
+{"key":"head-1034","name":"カモキャップ ドトン","brand":"エゾッコリー","main":"ヒト移動速度アップ"},
+{"key":"head-1035","name":"カモキャップ スイトン","brand":"エゾッコリー","main":"イカダッシュ速度アップ"},
+{"key":"head-1036","name":"フィッシャーマンキャップ","brand":"ホタックス","main":"逆境強化"},
+{"key":"head-1037","name":"ブリムリブハット","brand":"ロッケンベルグ","main":"インク効率アップ（サブ）"},
+{"key":"head-1038","name":"ナイトハイクキャップ","brand":"シグレニ","main":"インク効率アップ（サブ）"},
+{"key":"head-1039","name":"スイムキャップ","brand":"シチリン","main":"スペシャル性能アップ"},
+{"key":"hed_cop001","name":"バイトヘルメット オレンジ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop002","name":"バイトヘルメット グリーン","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop003","name":"バイトヘルメット イエロー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop004","name":"バイトヘルメット ピンク","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop005","name":"バイトヘルメット ブルー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop006","name":"バイトヘルメット ブラック","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop007","name":"バイトヘルメット ホワイト","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop008","name":"バイトキャップ グリーン","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop009","name":"バイトキャップ グレー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop010","name":"バイトキャップ ブルー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop011","name":"バイトキャップ ブラック","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop012","name":"バイトヘルメット ネオン","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop013","name":"バイトヘルメット カーキ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop014","name":"バイトヘルメット レッド","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop015","name":"バイトキャップ ホワイト","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop016","name":"バイトキャップ イエロー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop017","name":"バイトキャップ ネイビー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop018","name":"バイトヘルメット シルバー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop019","name":"バイトヘルメット ゴールド","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop020","name":"バイトヘルメット プリズム","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop021","name":"バイトヘルメット ブロッカー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"hed_cop022","name":"バイトヘルメット わかば","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21000","name":"ヘッドライトヘルム","brand":"クマサン商会","main":"スペシャル性能アップ"},
+{"key":"head-21001","name":"ダストブロッカー 2.5","brand":"クマサン商会","main":"サブ影響軽減"},
+{"key":"head-21002","name":"アイアンマスカレイド","brand":"クマサン商会","main":"逆境強化"},
+{"key":"head-21003","name":"ガーディアンアーミーハット","brand":"クマサン商会","main":"アクション強化"},
+{"key":"head-21004","name":"ゾネスティックスコープ","brand":"クマサン商会","main":"スタートダッシュ"},
+{"key":"head-21005","name":"レジェンドのぼうし","brand":"クマサン商会","main":"ラストスパート"},
+{"key":"head-21007","name":"アセストップソシナ","brand":"クマサン商会","main":"インク回復力アップ"},
+{"key":"head-21008","name":"スペボウ レプリカ","brand":"クマサン商会","main":"スペシャル減少量ダウン"},
+{"key":"head-21009","name":"マリリンハットウィズピンズ","brand":"クマサン商会","main":"カムバック"},
+{"key":"head-21010","name":"イトヨリキャップ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21011","name":"シカイバイザー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21012","name":"カジカブト","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21013","name":"パイロットメット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21014","name":"ハイテクスコープ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21015","name":"ヒラメキブレインメット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21016","name":"タコツボメット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21017","name":"ガーディアンズキャップ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21018","name":"マルミエールUD","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21019","name":"ハイパーミライヘッド","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21020","name":"ウキアガールRB","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21021","name":"エル・カラマレス","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21022","name":"ショーグンメット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-21023","name":"バイトヘルメット レプリカ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"head-3000","name":"クロブチ レトロ","brand":"ジモン","main":"復活時間短縮"},
+{"key":"head-3001","name":"スプラッシュゴーグル","brand":"フォーリマ","main":"サブ影響軽減"},
+{"key":"head-3002","name":"パイロットゴーグル","brand":"フォーリマ","main":"サブ性能アップ"},
+{"key":"head-3003","name":"イロメガネ","brand":"エゾッコ","main":"ラストスパート"},
+{"key":"head-3004","name":"アローバンド ブラック","brand":"エゾッコ","main":"逆境強化"},
+{"key":"head-3005","name":"ダイバーゴーグル","brand":"フォーリマ","main":"インク効率アップ（サブ）"},
+{"key":"head-3006","name":"アローバンド ホワイト","brand":"エゾッコ","main":"スペシャル性能アップ"},
+{"key":"head-3007","name":"ダテコンタクト","brand":"アロメ","main":"スペシャル増加量アップ"},
+{"key":"head-3008","name":"タレサン18K","brand":"ロッケンベルグ","main":"ラストスパート"},
+{"key":"head-3009","name":"マルベッコー","brand":"クラーゲス","main":"スーパージャンプ時間短縮"},
+{"key":"head-3010","name":"オクタグラス","brand":"ホッコリー","main":"ラストスパート"},
+{"key":"head-3011","name":"セルブロウ","brand":"ジモン","main":"スペシャル性能アップ"},
+{"key":"head-3012","name":"ダブルエッグサングラス","brand":"エゾッコ","main":"ヒト移動速度アップ"},
+{"key":"head-3013","name":"エゾッコフリッパー","brand":"エゾッコ","main":"スタートダッシュ"},
+{"key":"head-3014","name":"マルサンSV925","brand":"ロッケンベルグ","main":"イカダッシュ速度アップ"},
+{"key":"head-3015","name":"アナアキバスクベレー","brand":"アナアキ","main":"インク効率アップ（メイン）"},
+{"key":"head-3016","name":"スイミングモーグル","brand":"アイロニック","main":"ラストスパート"},
+{"key":"head-3017","name":"スミガードゴーグル","brand":"タタキケンサキ","main":"ヒト移動速度アップ"},
+{"key":"head-3018","name":"モーグル タタキベッチュー","brand":"タタキケンサキ","main":"カムバック"},
+{"key":"head-3021","name":"デメニギスゴーグル","brand":"シチリン","main":"イカダッシュ速度アップ"},
+{"key":"head-3022","name":"８ビットフレーム","brand":"エンペリー","main":"スタートダッシュ"},
+{"key":"head-3023","name":"ワイヤーグラス","brand":"タタキケンサキ","main":"復活時間短縮"},
+{"key":"head-3024","name":"サンサンサングラス","brand":"エンペリー","main":"サブ性能アップ"},
+{"key":"head-3025","name":"フロート クリアグラス","brand":"シグレニ","main":"カムバック"},
+{"key":"head-3026","name":"バイカーシェード","brand":"バラズシ","main":"ラストスパート"},
+{"key":"head-3027","name":"アナアキスクエアグラス","brand":"アナアキ","main":"イカダッシュ速度アップ"},
+{"key":"head-3028","name":"クラムグラス","brand":"ジモン","main":"スペシャル減少量ダウン"},
+{"key":"head-3029","name":"タマサンBC925","brand":"シチリン","main":"アクション強化"},
+{"key":"head-3030","name":"メダイサングラス","brand":"エゾッコリー","main":"復活時間短縮"},
+{"key":"head-3031","name":"フトブチスクエア","brand":"ジモン","main":"サブ影響軽減"},
+{"key":"head-3032","name":"パーフェクトスリーパー","brand":"シチリン","main":"復活時間短縮"},
+{"key":"head-1","name":"ヘッドバンド ホワイト","brand":"バトロイカ","main":"インク回復力アップ"},
+{"key":"head-24000","name":"キョンキョンぼう","brand":"バトロイカ","main":"ヒト移動速度アップ"},
+{"key":"head-24001","name":"ウミウシカチューシャ","brand":"バトロイカ","main":"インク効率アップ（サブ）"},
+{"key":"head-24002","name":"ホッケかめん","brand":"バトロイカ","main":"インク回復力アップ"},
+{"key":"head-24003","name":"アンコウラバーマスク","brand":"バトロイカ","main":"インク効率アップ（メイン）"},
+{"key":"head-24004","name":"パーティーコーンデコ","brand":"バトロイカ","main":"アクション強化"},
+{"key":"head-24005","name":"ニューイヤーグラスDX","brand":"バトロイカ","main":"スペシャル増加量アップ"},
+{"key":"head-24006","name":"ねじりゴージャス","brand":"バトロイカ","main":"スペシャル性能アップ"},
+{"key":"head-24007","name":"ハッピーチンアナゴハット","brand":"バトロイカ","main":"復活時間短縮"},
+{"key":"head-24008","name":"ノベルティバイザールピナス","brand":"アロメ","main":"相手インク影響軽減"},
+{"key":"head-24009","name":"ノベルティバイザーナズナ","brand":"アロメ","main":"スペシャル減少量ダウン"},
+{"key":"head-24010","name":"ノベルティバイザーポピー","brand":"アロメ","main":"ラストスパート"},
+{"key":"head-24011","name":"ノベルティバイザーナデシコ","brand":"アロメ","main":"逆境強化"},
+{"key":"head-24012","name":"バーニングブロイラー","brand":"バトロイカ","main":"ヒト移動速度アップ"},
+{"key":"head-24013","name":"ギガギョコツ","brand":"バトロイカ","main":"イカダッシュ速度アップ"},
+{"key":"head-24014","name":"コズミックアンテナ","brand":"バトロイカ","main":"カムバック"},
+{"key":"head-24015","name":"ジャスティスブレイン","brand":"バトロイカ","main":"スペシャル増加量アップ"},
+{"key":"head-24016","name":"マミイカヘッド","brand":"バトロイカ","main":"復活時間短縮"},
+{"key":"head-24017","name":"キャプテン・カサゴ","brand":"バトロイカ","main":"ラストスパート"},
+{"key":"head-24018","name":"スケアリーフェイス","brand":"バトロイカ","main":"スペシャル減少量ダウン"},
+{"key":"head-24019","name":"カジキマスク","brand":"バトロイカ","main":"スーパージャンプ時間短縮"},
+{"key":"head-24020","name":"カイトウ・フック","brand":"バトロイカ","main":"サブ性能アップ"},
+{"key":"head-24021","name":"カイノワ","brand":"バトロイカ","main":"サブ影響軽減"},
+{"key":"head-24022","name":"キンギョマスケラ","brand":"バトロイカ","main":"逆境強化"},
+{"key":"head-24023","name":"オクトパールクラウン","brand":"バトロイカ","main":"スタートダッシュ"},
+{"key":"head-24024","name":"ノベルティグラス ムスカリ","brand":"バトロイカ","main":"サブ影響軽減"},
+{"key":"head-24025","name":"ノベルティグラス ヨツバ","brand":"バトロイカ","main":"インク効率アップ（サブ）"},
+{"key":"head-24026","name":"ノベルティグラス アネモネ","brand":"バトロイカ","main":"カムバック"},
+{"key":"head-24027","name":"ノベルティグラス タンポポ","brand":"バトロイカ","main":"スペシャル性能アップ"},
+{"key":"head-24028","name":"フェスフェイス カサゴ","brand":"バトロイカ","main":"インク効率アップ（メイン）"},
+{"key":"head-24029","name":"フェスフェイス ハコフグ","brand":"バトロイカ","main":"インク効率アップ（サブ）"},
+{"key":"head-24030","name":"フェスフェイス チゴフグ","brand":"バトロイカ","main":"スペシャル減少量ダウン"},
+{"key":"head-24031","name":"フェスフェイス サルカニ","brand":"バトロイカ","main":"インク回復力アップ"},
+{"key":"head-24032","name":"フェスフェイス キツネ","brand":"バトロイカ","main":"イカダッシュ速度アップ"},
+{"key":"head-24033","name":"フェスフェイス スマイル","brand":"バトロイカ","main":"ラストスパート"},
+{"key":"head-24034","name":"ヌラネバカチューシャ","brand":"バトロイカ","main":"サブ性能アップ"},
+{"key":"head-24035","name":"ヌラネバクラウン","brand":"バトロイカ","main":"スペシャル性能アップ"},
+{"key":"head-24036","name":"ヌラネバキャップ","brand":"バトロイカ","main":"スーパージャンプ時間短縮"},
+{"key":"head-24037","name":"ヌラネバピアス","brand":"バトロイカ","main":"カムバック"},
+{"key":"head-24038","name":"ヌラネババレッタ","brand":"バトロイカ","main":"スタートダッシュ"},
+{"key":"head-24039","name":"ヌラネバウィッグ","brand":"バトロイカ","main":"逆境強化"},
+{"key":"head-24040","name":"ヌラネバカベッサ","brand":"バトロイカ","main":"アクション強化"},
+{"key":"head-4000","name":"ロブスターブーニー","brand":"フォーリマ","main":"ラストスパート"},
+{"key":"head-4001","name":"サファリハット","brand":"ホッコリー","main":"インク効率アップ（メイン）"},
+{"key":"head-4002","name":"キャンプハット","brand":"シグレニ","main":"スペシャル性能アップ"},
+{"key":"head-4003","name":"フグベルハット","brand":"ホッコリー","main":"インク回復力アップ"},
+{"key":"head-4004","name":"スゲ","brand":"シグレニ","main":"インク効率アップ（メイン）"},
+{"key":"head-4005","name":"イカンカン","brand":"ホタックス","main":"スーパージャンプ時間短縮"},
+{"key":"head-4006","name":"イカンカン クラシック","brand":"ホタックス","main":"スペシャル性能アップ"},
+{"key":"head-4007","name":"トレジャーメット","brand":"フォーリマ","main":"インク回復力アップ"},
+{"key":"head-4008","name":"イカバケット","brand":"バトロイカ","main":"スペシャル減少量ダウン"},
+{"key":"head-4009","name":"パッチハット","brand":"ホタックス","main":"アクション強化"},
+{"key":"head-4010","name":"パラソルチューリップ","brand":"シグレニ","main":"相手インク影響軽減"},
+{"key":"head-4011","name":"フグベルベルハット","brand":"ホッコリー","main":"復活時間短縮"},
+{"key":"head-4012","name":"カイガラスゲ","brand":"シグレニ","main":"復活時間短縮"},
+{"key":"head-4013","name":"ホタプラントハット","brand":"ホタックス","main":"相手インク影響軽減"},
+{"key":"head-4014","name":"ヤマハット","brand":"シグレニ","main":"スペシャル増加量アップ"},
+{"key":"head-4015","name":"ボーラークラシック","brand":"ジモン","main":"ヒト移動速度アップ"},
+{"key":"head-4016","name":"ステンシルデニムハット","brand":"ジモン","main":"インク回復力アップ"},
+{"key":"head-4017","name":"ホタテンガロン","brand":"ロッケンベルグ","main":"サブ影響軽減"},
+{"key":"head-4018","name":"ムキウニクロシェ","brand":"クラーゲス","main":"アクション強化"},
+{"key":"head-4019","name":"ストローハット","brand":"シグレニ","main":"スタートダッシュ"},
+{"key":"head-4020","name":"エゾッコリーボーラー","brand":"エゾッコリー","main":"スペシャル増加量アップ"},
+{"key":"head-4021","name":"フグベルベルベルハット","brand":"エゾッコリー","main":"相手インク影響軽減"},
+{"key":"head-4022","name":"サウナハット","brand":"シグレニ","main":"スーパージャンプ時間短縮"},
+{"key":"head-4023","name":"ウミユリパイハット","brand":"ロッケンベルグ","main":"スペシャル増加量アップ"},
+{"key":"head-9001","name":"バスケバンド","brand":"アイロニック","main":"スタートダッシュ"},
+{"key":"head-9002","name":"スカッシュバンド","brand":"アイロニック","main":"スペシャル減少量ダウン"},
+{"key":"head-9003","name":"テニスバンド","brand":"アロメ","main":"カムバック"},
+{"key":"head-9004","name":"ランニングバンド","brand":"エゾッコ","main":"インク効率アップ（サブ）"},
+{"key":"head-9005","name":"サッカーバンド","brand":"アロメ","main":"逆境強化"},
+{"key":"head-9007","name":"ヤキフグビスケットバンダナ","brand":"ホッコリー","main":"スペシャル性能アップ"},
+{"key":"head-9008","name":"クロヤキフグバンダナ","brand":"ホッコリー","main":"サブ影響軽減"},
+{"key":"head-9009","name":"ピンポンバンド","brand":"アイロニック","main":"復活時間短縮"},
+{"key":"head-5000","name":"スタジオヘッドホン","brand":"フォーリマ","main":"インク効率アップ（メイン）"},
+{"key":"head-5001","name":"オーロラヘッドホン","brand":"フォーリマ","main":"インク効率アップ（サブ）"},
+{"key":"head-5002","name":"イヤーマフ","brand":"フォーリマ","main":"復活時間短縮"},
+{"key":"head-5003","name":"エンペラフックHDP","brand":"フォーリマ","main":"相手インク影響軽減"},
+{"key":"head-5004","name":"ステカセヘッドホン","brand":"フォーリマ","main":"インク回復力アップ"},
+{"key":"head-5007","name":"ミミタコ8","brand":"フォーリマ","main":"スタートダッシュ"},
+{"key":"head-5008","name":"甲伝導エンペラEP","brand":"フォーリマ","main":"インク回復力アップ"},
+{"key":"head-5009","name":"ミミタコ8 RAW","brand":"フォーリマ","main":"インク効率アップ（メイン）"},
+{"key":"head-5010","name":"ヘッドホン90-d","brand":"フォーリマ","main":"スペシャル増加量アップ"},
+{"key":"head-5011","name":"カモヘッドホン ドトン","brand":"エゾッコリー","main":"インク回復力アップ"},
+{"key":"head-5012","name":"カモヘッドホン スイトン","brand":"エゾッコリー","main":"インク効率アップ（メイン）"},
+{"key":"head-7000","name":"サイクルメット","brand":"ホタックス","main":"インク回復力アップ"},
+{"key":"head-7002","name":"ナイトビジョン","brand":"フォーリマ","main":"イカダッシュ速度アップ"},
+{"key":"head-7004","name":"スケボーメット","brand":"ホタックス","main":"スペシャル減少量ダウン"},
+{"key":"head-7005","name":"バイザーメット","brand":"ホタックス","main":"ラストスパート"},
+{"key":"head-7006","name":"ロゴヅクシMTBメット","brand":"エゾッコ","main":"逆境強化"},
+{"key":"head-7007","name":"イカロスHKメット","brand":"フォーリマ","main":"アクション強化"},
+{"key":"head-7008","name":"ツヤケシMTBメット","brand":"エゾッコ","main":"サブ性能アップ"},
+{"key":"head-7009","name":"オクトメットプライズデコ","brand":"フォーリマ","main":"サブ影響軽減"},
+{"key":"head-7011","name":"デカメットアイシールド","brand":"フォーリマ","main":"サブ性能アップ"},
+{"key":"head-7012","name":"シェルメット","brand":"ホタックス","main":"サブ影響軽減"},
+{"key":"head-7013","name":"ホーンメットBF","brand":"フォーリマ","main":"スーパージャンプ時間短縮"},
+{"key":"head-7014","name":"キャッチャーマスクFU","brand":"フォーリマ","main":"相手インク影響軽減"},
+{"key":"head-7015","name":"キャッチャーマスクFC","brand":"フォーリマ","main":"ラストスパート"},
+{"key":"head-7016","name":"ヘッキャ ムジ","brand":"フォーリマ","main":"スペシャル減少量ダウン"},
+{"key":"head-7017","name":"ヘッキャ イシダイ","brand":"フォーリマ","main":"ヒト移動速度アップ"},
+{"key":"head-7018","name":"イシダイSTメット ホーム","brand":"フォーリマ","main":"ヒト移動速度アップ"},
+{"key":"head-7019","name":"チゴフグメット","brand":"エゾッコリー","main":"ラストスパート"},
+{"key":"head-7020","name":"イカフィットメットPRO","brand":"アロメ","main":"スタートダッシュ"},
+{"key":"head-7021","name":"イカフィットメット","brand":"アイロニック","main":"アクション強化"},
+{"key":"head-8000","name":"タコマスク","brand":"フォーリマ","main":"逆境強化"},
+{"key":"head-8001","name":"フェイスゴーグル","brand":"フォーリマ","main":"カムバック"},
+{"key":"head-8002","name":"エイズリーバンダナ","brand":"クラーゲス","main":"インク効率アップ（サブ）"},
+{"key":"head-8003","name":"イカスカルマスク","brand":"フォーリマ","main":"スペシャル減少量ダウン"},
+{"key":"head-8004","name":"ペインターマスク","brand":"バトロイカ","main":"アクション強化"},
+{"key":"head-8005","name":"アナアキマスク","brand":"アナアキ","main":"スタートダッシュ"},
+{"key":"head-8006","name":"キングタコスターマスク","brand":"エンペリー","main":"逆境強化"},
+{"key":"head-8007","name":"イカバッテンガード","brand":"バトロイカ","main":"インク効率アップ（メイン）"},
+{"key":"head-8008","name":"マスクドホッコリー","brand":"ホッコリー","main":"ヒト移動速度アップ"},
+{"key":"head-8009","name":"キングオブマスク","brand":"エンペリー","main":"インク効率アップ（サブ）"},
+{"key":"head-8010","name":"ノーズガードモトクロス","brand":"フォーリマ","main":"スペシャル増加量アップ"},
+{"key":"head-8011","name":"フォーリマスク","brand":"フォーリマ","main":"アクション強化"},
+{"key":"head-8012","name":"フォーリマスク デジカモ","brand":"フォーリマ","main":"イカダッシュ速度アップ"},
+{"key":"head-8014","name":"ブロブスマイルマスク","brand":"シチリン","main":"逆境強化"},
+{"key":"head-8015","name":"エラブリースマスク","brand":"バトロイカ","main":"逆境強化"},
+{"key":"head-8016","name":"トンビシールドR255","brand":"タタキケンサキ","main":"サブ性能アップ"},
+{"key":"head-8017","name":"マイネームイズマスク","brand":"シチリン","main":"インク回復力アップ"},
+{"key":"head-8018","name":"トンビシールドRGB0","brand":"タタキケンサキ","main":"インク効率アップ（サブ）"},
+{"key":"head-8019","name":"マルノミウーパー","brand":"エゾッコリー","main":"サブ性能アップ"},
+{"key":"head-27000","name":"ヒーローヘッズ レプリカ","brand":"アタリメイド","main":"ヒト移動速度アップ"},
+{"key":"head-27004","name":"アーマーメット レプリカ","brand":"アタリメイド","main":"逆境強化"},
+{"key":"head-27109","name":"クマノミミ","brand":"アタリメイド","main":"カムバック"},
+{"key":"hed_msn110","name":"ケタコゾネスゴーグル","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn111","name":"ケタコゾネスゴーグルワカメ","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn301","name":"サバイバルイヤー","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn302","name":"ヒーローブレインLv1","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn303","name":"ヒーローブレインLv2","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn304","name":"ヒーローブレインLv3","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn305","name":"ヒーローブレインST","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"head-27306","name":"ヒーローブレイン レプリカ","brand":"アタリメイド","main":"サブ性能アップ"},
+{"key":"head-27307","name":"ヒーロークリップ レプリカ","brand":"アタリメイド","main":"ラストスパート"},
+{"key":"hed_msn310","name":"でんせつのぼうし","brand":"アタリメイド","main":""},
+{"key":"head-27311","name":"コマンダーヘッド レプリカ","brand":"アタリメイド","main":"相手インク影響軽減"},
+{"key":"head-2000","name":"ボンボンニット","brand":"ジモン","main":"スーパージャンプ時間短縮"},
+{"key":"head-2001","name":"ショートビーニー","brand":"シグレニ","main":"インク効率アップ（メイン）"},
+{"key":"head-2002","name":"ボーダービーニー","brand":"ジモン","main":"スタートダッシュ"},
+{"key":"head-2003","name":"ウインターボンボン","brand":"ホタックス","main":"逆境強化"},
+{"key":"head-2004","name":"モンゴウベレー","brand":"フォーリマ","main":"スタートダッシュ"},
+{"key":"head-2005","name":"イカノルディック","brand":"ホタックス","main":"カムバック"},
+{"key":"head-2008","name":"リブニット","brand":"ホッコリー","main":"相手インク影響軽減"},
+{"key":"head-2009","name":"アナアキアンピンベレー","brand":"アナアキ","main":"相手インク影響軽減"},
+{"key":"head-2010","name":"ヤマギリビーニー","brand":"シグレニ","main":"アクション強化"},
+{"key":"head-2011","name":"オシノビニット","brand":"ホタックス","main":"イカダッシュ速度アップ"},
+{"key":"head-2012","name":"アンコウニット","brand":"ホタックス","main":"カムバック"},
+{"key":"head-2013","name":"チゴフグニット","brand":"エゾッコリー","main":"スーパージャンプ時間短縮"},
+{"key":"hed_sdodr000","name":"オーダーピアス","brand":"","main":""},
+{"key":"hed_sdodr001","name":"オーダーレギュ","brand":"","main":""},
+{"key":"hed_sdodr100","name":"イカイノカノンノカメン","brand":"","main":"スペシャル増加量アップ"},
+{"key":"hed_sdodr101","name":"イカイノコブンノカメン","brand":"","main":"スペシャル増加量アップ"},
+{"key":"head-29200","name":"オーダーピアス レプリカ","brand":"アタリメイド","main":"アクション強化"},
+{"key":"head-29201","name":"オーダーレギュ レプリカ","brand":"アタリメイド","main":"スペシャル性能アップ"},
+{"key":"head-29202","name":"ブレインウォッシュVE","brand":"アタリメイド","main":"相手インク影響軽減"},
+{"key":"head-29203","name":"イカイノカメン","brand":"アタリメイド","main":"スペシャル増加量アップ"},
+{"key":"head-29204","name":"ヒメグルミ","brand":"アタリメイド","main":"イカダッシュ速度アップ"},
+{"key":"head-28000","name":"ロブキャップ","brand":"バトロイカ","main":"サブ性能アップ"},
+{"key":"head-28001","name":"ジャッジメントイヤー","brand":"バトロイカ","main":"スタートダッシュ"},
+{"key":"head-6000","name":"キャディ サンバイザー","brand":"アイロニック","main":"ヒト移動速度アップ"},
+{"key":"head-6001","name":"ヤキフグ サンバイザー","brand":"ホッコリー","main":"スペシャル増加量アップ"},
+{"key":"head-6002","name":"サンサンサンバイザー","brand":"アロメ","main":"サブ性能アップ"},
+{"key":"head-6003","name":"ヤコバイザー","brand":"ヤコ","main":"スーパージャンプ時間短縮"},
+{"key":"head-6004","name":"フェイスバイザー","brand":"タタキケンサキ","main":"サブ影響軽減"},
+{"key":"head-6005","name":"ロブズ・10・バイザー","brand":"バトロイカ","main":"スーパージャンプ時間短縮"},
+{"key":"head-6006","name":"スラグンサンバイザー","brand":"ホタックス","main":"ヒト移動速度アップ"}
+],
+"clothing":[
+{"key":"clothing-25000","name":"スクールブレザーL","brand":"amiibo","main":"インク回復力アップ"},
+{"key":"clothing-25001","name":"サムライジャケット","brand":"amiibo","main":"スペシャル増加量アップ"},
+{"key":"clothing-25002","name":"パワードスーツ","brand":"amiibo","main":"復活時間短縮"},
+{"key":"clothing-25003","name":"スクールカーデ リボン","brand":"amiibo","main":"ヒト移動速度アップ"},
+{"key":"clothing-25004","name":"ニンジャスーツ","brand":"amiibo","main":"スペシャル減少量ダウン"},
+{"key":"clothing-25005","name":"パワードスーツ オリジン","brand":"amiibo","main":"相手インク影響軽減"},
+{"key":"clothing-25006","name":"ヒメイトパーカー","brand":"amiibo","main":"復活ペナルティアップ"},
+{"key":"clothing-25007","name":"イイダチトップス","brand":"amiibo","main":"スペシャル性能アップ"},
+{"key":"clothing-25008","name":"エンチャントローブS","brand":"amiibo","main":"サーマルインク"},
+{"key":"clothing-25009","name":"タコティカルなよろい","brand":"amiibo","main":"インク効率アップ（サブ）"},
+{"key":"clothing-25010","name":"ひれおくんのて","brand":"amiibo","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-25011","name":"サキイカガクラン","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"clothing-25012","name":"ジュウドウギ クロオビ","brand":"amiibo","main":"リベンジ"},
+{"key":"clothing-25013","name":"バーサークアーマー","brand":"amiibo","main":"インク効率アップ（メイン）"},
+{"key":"clothing-25014","name":"スクールブレザーR","brand":"amiibo","main":"インク回復力アップ"},
+{"key":"clothing-25015","name":"スクールカーデ ネクタイ","brand":"amiibo","main":"ヒト移動速度アップ"},
+{"key":"clothing-25017","name":"エンチャントローブL","brand":"amiibo","main":"サーマルインク"},
+{"key":"clothing-25018","name":"ホホジロノハゴロモ","brand":"amiibo","main":"イカニンジャ"},
+{"key":"clothing-25019","name":"オナガノハゴロモ","brand":"amiibo","main":"アクション強化"},
+{"key":"clothing-25020","name":"マンダノカッパ","brand":"amiibo","main":"イカダッシュ速度アップ"},
+{"key":"clothing-25021","name":"ワールドMCジャンパー","brand":"amiibo","main":"サブ性能アップ"},
+{"key":"clothing-25022","name":"ワールドDJジャケット","brand":"amiibo","main":"イカダッシュ速度アップ"},
+{"key":"clt_cop001","name":"バイトツナギ オレンジ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop002","name":"バイトツナギ グリーン","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop003","name":"バイトツナギ イエロー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop004","name":"バイトツナギ ピンク","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop005","name":"バイトツナギ ブルー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop006","name":"バイトツナギ ブラック","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop007","name":"バイトツナギ ホワイト","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop008","name":"バイトウェーダー オレンジ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop009","name":"バイトウェーダー ブラック","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop010","name":"バイトウェーダー イエロー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop011","name":"バイトウェーダー ブラウン","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop012","name":"バイトツナギ ドット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop013","name":"バイトツナギ カモ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop014","name":"バイトツナギ ニシキ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop015","name":"バイトウェーダー ピーチ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop016","name":"バイトウェーダー ライム","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop017","name":"バイトウェーダー ベリー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop018","name":"バイトツナギ シルバー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop019","name":"バイトツナギ ゴールド","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop020","name":"バイトツナギ プリズム","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop021","name":"バイトツナギ ブロッカー","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clt_cop022","name":"バイトツナギ わかば","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21000","name":"イカテンくんポロ","brand":"クマサン商会","main":"ヒト移動速度アップ"},
+{"key":"clothing-21001","name":"アンカーベスト","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21002","name":"フューエルブルゾン","brand":"クマサン商会","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-21003","name":"マクレGT","brand":"クマサン商会","main":"イカニンジャ"},
+{"key":"clothing-21004","name":"アゲアゲ・10・プラーXXL","brand":"クマサン商会","main":"インク効率アップ（サブ）"},
+{"key":"clothing-21005","name":"フロムキタグニ87","brand":"クマサン商会","main":"サブ性能アップ"},
+{"key":"clothing-21006","name":"ゾネスティックプロテクター","brand":"クマサン商会","main":"復活ペナルティアップ"},
+{"key":"clothing-21008","name":"デベロッパーズワークウエア","brand":"クマサン商会","main":"インク効率アップ（メイン）"},
+{"key":"clothing-21009","name":"ジムパーソンアーマー","brand":"クマサン商会","main":"リベンジ"},
+{"key":"clothing-21010","name":"アカシックコート","brand":"クマサン商会","main":"サーマルインク"},
+{"key":"clothing-21011","name":"ガーディアンズスーツ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21012","name":"ナリキリハイテクスーツ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21013","name":"ハイパーミライスーツ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21014","name":"カリスマシンガージャケット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21015","name":"ミライスタージャケット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21016","name":"ハリキリインベンター","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-21017","name":"エネルギッシュジャケット","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"clothing-2","name":"わかばイカＴ","brand":"バトロイカ","main":"復活時間短縮"},
+{"key":"clothing-3","name":"わかばタコT","brand":"アタリメイド","main":"インク効率アップ（サブ）"},
+{"key":"clothing-26000","name":"フェスＴ","brand":"バトロイカ","main":"追加ギアパワー倍化"},
+{"key":"clothing-5000","name":"マウンテンオリーブ","brand":"シグレニ","main":"ヒト移動速度アップ"},
+{"key":"clothing-5001","name":"ヤコナイロン ヴィンテージ","brand":"ヤコ","main":"サーマルインク"},
+{"key":"clothing-5002","name":"マウンテンベリー","brand":"シグレニ","main":"スペシャル性能アップ"},
+{"key":"clothing-5003","name":"スタジャンロゴマシ","brand":"エゾッコ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-5004","name":"スクールジャージー","brand":"アイロニック","main":"イカニンジャ"},
+{"key":"clothing-5005","name":"レタード グリーン","brand":"ジモン","main":"インク効率アップ（サブ）"},
+{"key":"clothing-5006","name":"イカライダーBLACK","brand":"ロッケンベルグ","main":"サブ性能アップ"},
+{"key":"clothing-5007","name":"イカライダーWHITE","brand":"ロッケンベルグ","main":"スペシャル性能アップ"},
+{"key":"clothing-5008","name":"FCジャージー","brand":"アイロニック","main":"復活時間短縮"},
+{"key":"clothing-5009","name":"レタード オレンジ","brand":"ジモン","main":"スペシャル増加量アップ"},
+{"key":"clothing-5010","name":"F-190","brand":"フォーリマ","main":"ヒト移動速度アップ"},
+{"key":"clothing-5011","name":"F-010","brand":"フォーリマ","main":"リベンジ"},
+{"key":"clothing-5012","name":"イカセーラー ブルー","brand":"フォーリマ","main":"サブ性能アップ"},
+{"key":"clothing-5013","name":"イカセーラー ホワイト","brand":"フォーリマ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-5014","name":"イカスカジャン","brand":"エゾッコ","main":"復活時間短縮"},
+{"key":"clothing-5015","name":"ウラスカジャン","brand":"エゾッコ","main":"スペシャル増加量アップ"},
+{"key":"clothing-5016","name":"クラーゲス528","brand":"クラーゲス","main":"ヒト移動速度アップ"},
+{"key":"clothing-5017","name":"マウンテンフローズン","brand":"シグレニ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-5018","name":"ヤコナイロンレトロ","brand":"ヤコ","main":"アクション強化"},
+{"key":"clothing-5019","name":"マッチャ ライトダウン","brand":"シグレニ","main":"イカニンジャ"},
+{"key":"clothing-5020","name":"FA-01オモテ","brand":"フォーリマ","main":"インク回復力アップ"},
+{"key":"clothing-5021","name":"FA-01ウラ","brand":"フォーリマ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-5022","name":"プルオーバーコート","brand":"タタキケンサキ","main":"サーマルインク"},
+{"key":"clothing-5023","name":"ケンサキコーチ","brand":"タタキケンサキ","main":"復活ペナルティアップ"},
+{"key":"clothing-5024","name":"トリスカベッチン","brand":"エゾッコ","main":"ヒト移動速度アップ"},
+{"key":"clothing-5025","name":"ウラタコスカジャン","brand":"エゾッコ","main":"アクション強化"},
+{"key":"clothing-5026","name":"エゾッココーチ アカネ","brand":"エゾッコ","main":"リベンジ"},
+{"key":"clothing-5027","name":"マウンテンノリタマゴ","brand":"シグレニ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-5028","name":"エゾッココーチ モエギ","brand":"エゾッコ","main":"復活ペナルティアップ"},
+{"key":"clothing-5029","name":"ボンバージャケット ポジ","brand":"タタキケンサキ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-5033","name":"キングベンチNV","brand":"エンペリー","main":"インク効率アップ（メイン）"},
+{"key":"clothing-5034","name":"エゾッココーチ ウコン","brand":"エゾッコ","main":"サーマルインク"},
+{"key":"clothing-5035","name":"F-3 ペイントカスタム","brand":"フォーリマ","main":"相手インク影響軽減"},
+{"key":"clothing-5036","name":"ボンバージャケット ネガ","brand":"タタキケンサキ","main":"スペシャル性能アップ"},
+{"key":"clothing-5038","name":"F-3 ホワイトレザー","brand":"フォーリマ","main":"復活ペナルティアップ"},
+{"key":"clothing-5039","name":"マウンテンチリペッパー","brand":"シグレニ","main":"相手インク影響軽減"},
+{"key":"clothing-5040","name":"ハウスタグホエールニット","brand":"ジモン","main":"ヒト移動速度アップ"},
+{"key":"clothing-5041","name":"ロッケンブレイクジャケット","brand":"アナアキ","main":"サブ性能アップ"},
+{"key":"clothing-5042","name":"クンフージャージ","brand":"タタキケンサキ","main":"イカニンジャ"},
+{"key":"clothing-5043","name":"クンフーパンジャージ","brand":"タタキケンサキ","main":"サブ性能アップ"},
+{"key":"clothing-5045","name":"モンスター PCU56","brand":"バラズシ","main":"サブ性能アップ"},
+{"key":"clothing-5046","name":"バラズシヤッケ","brand":"バラズシ","main":"スペシャル性能アップ"},
+{"key":"clothing-5047","name":"フィレジャケット","brand":"シチリン","main":"インク効率アップ（メイン）"},
+{"key":"clothing-5048","name":"オールウェイズファン","brand":"フォーリマ","main":"アクション強化"},
+{"key":"clothing-5049","name":"パドリングジャケット ネガ","brand":"タタキケンサキ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-5050","name":"コテボレロ ネガ","brand":"タタキケンサキ","main":"インク回復力アップ"},
+{"key":"clothing-5051","name":"オスモル アイボリー","brand":"シグレニ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-5052","name":"オスモル アース","brand":"シグレニ","main":"復活ペナルティアップ"},
+{"key":"clothing-5053","name":"アナアキダブルジャケット","brand":"アナアキ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-5054","name":"ハンティングジャケットKK","brand":"シグレニ","main":"アクション強化"},
+{"key":"clothing-5055","name":"パドリングジャケット ポジ","brand":"タタキケンサキ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-5056","name":"コテボレロ ポジ","brand":"タタキケンサキ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-5057","name":"バラズシダッフル","brand":"バラズシ","main":"相手インク影響軽減"},
+{"key":"clothing-5058","name":"バラズシピーコート","brand":"バラズシ","main":"イカニンジャ"},
+{"key":"clothing-5059","name":"イチニンバオリ","brand":"シチリン","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-5060","name":"マウンテン アオサ","brand":"シグレニ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-5061","name":"ヤコナイロン ノスタルジア","brand":"ヤコ","main":"相手インク影響軽減"},
+{"key":"clothing-5062","name":"バラズシライナー","brand":"バラズシ","main":"サブ影響軽減"},
+{"key":"clothing-5063","name":"チェックテーラード","brand":"ジモン","main":"スペシャル減少量ダウン"},
+{"key":"clothing-5064","name":"アナアキダッフル","brand":"アナアキ","main":"インク回復力アップ"},
+{"key":"clothing-5065","name":"スタジャンフカマシ","brand":"ホタックス","main":"インク効率アップ（メイン）"},
+{"key":"clothing-27000","name":"ヒーロージャケット レプリカ","brand":"アタリメイド","main":"イカダッシュ速度アップ"},
+{"key":"clothing-27004","name":"アーマージャケット レプリカ","brand":"アタリメイド","main":"スペシャル増加量アップ"},
+{"key":"clt_msn110","name":"ケタコゾネスプロテクター","brand":"アタリメイド","main":"リベンジ"},
+{"key":"clt_msn200","name":"タコ・アーマー","brand":"アタリメイド","main":"リベンジ"},
+{"key":"clt_msn301","name":"サバイバルスーツ","brand":"アタリメイド","main":""},
+{"key":"clt_msn302","name":"ヒーロースーツLv1","brand":"アタリメイド","main":"サーマルインク"},
+{"key":"clt_msn303","name":"ヒーロースーツLv2","brand":"アタリメイド","main":"サーマルインク"},
+{"key":"clt_msn304","name":"ヒーロースーツLv3","brand":"アタリメイド","main":"サーマルインク"},
+{"key":"clt_msn305","name":"ヒーロースーツST","brand":"アタリメイド","main":"サーマルインク"},
+{"key":"clothing-27306","name":"ヒーロースーツ レプリカ","brand":"アタリメイド","main":"復活時間短縮"},
+{"key":"clothing-27307","name":"サバイバルスーツ レプリカ","brand":"アタリメイド","main":"相手インク影響軽減"},
+{"key":"clt_msn310","name":"でんせつのマント","brand":"アタリメイド","main":""},
+{"key":"clothing-27311","name":"コマンダーマント レプリカ","brand":"アタリメイド","main":"イカニンジャ"},
+{"key":"clothing-4000","name":"さくらエビポロ","brand":"ジモン","main":"イカニンジャ"},
+{"key":"clothing-4001","name":"オレンジボーダーラガー","brand":"ヤコ","main":"ヒト移動速度アップ"},
+{"key":"clothing-4002","name":"トリコロールラガー","brand":"ヤコ","main":"復活時間短縮"},
+{"key":"clothing-4003","name":"よもぎポロ","brand":"ジモン","main":"アクション強化"},
+{"key":"clothing-4004","name":"ピンポンポロ","brand":"エゾッコ","main":"イカニンジャ"},
+{"key":"clothing-4005","name":"テッカサイクルシャツ","brand":"アイロニック","main":"アクション強化"},
+{"key":"clothing-4006","name":"チャリキングジャージ","brand":"アロメ","main":"サブ影響軽減"},
+{"key":"clothing-4007","name":"FCカラスミ","brand":"ヤコ","main":"サブ影響軽減"},
+{"key":"clothing-4008","name":"アオサドーレ","brand":"エンペリー","main":"復活ペナルティアップ"},
+{"key":"clothing-4009","name":"キングラガー010","brand":"エンペリー","main":"インク効率アップ（サブ）"},
+{"key":"clothing-4010","name":"キングラガー008","brand":"エンペリー","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-10000","name":"ジップアップ カモ","brand":"ホッコリー","main":"復活時間短縮"},
+{"key":"clothing-10001","name":"ジップアップ グリーン","brand":"ホッコリー","main":"スペシャル性能アップ"},
+{"key":"clothing-10002","name":"エゾッコパーカー アズキ","brand":"エゾッコ","main":"イカニンジャ"},
+{"key":"clothing-10004","name":"シャツノゾキブルー","brand":"ジモン","main":"スペシャル性能アップ"},
+{"key":"clothing-10005","name":"キングパーカー グレープ","brand":"エンペリー","main":"復活時間短縮"},
+{"key":"clothing-10006","name":"ホタパーカー グレー","brand":"ホタックス","main":"サブ性能アップ"},
+{"key":"clothing-10007","name":"ホタプラントパーカー","brand":"ホタックス","main":"ヒト移動速度アップ"},
+{"key":"clothing-10008","name":"シャツノゾキピンク","brand":"ジモン","main":"サブ影響軽減"},
+{"key":"clothing-10009","name":"エゾッコパーカー ウグイス","brand":"エゾッコ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-10010","name":"ホタパーカー ブラック","brand":"ホタックス","main":"相手インク影響軽減"},
+{"key":"clothing-10012","name":"バハフーディー ロホ","brand":"クラーゲス","main":"復活時間短縮"},
+{"key":"clothing-10013","name":"カモパーカー ドトン","brand":"エゾッコリー","main":"インク効率アップ（メイン）"},
+{"key":"clothing-10014","name":"バハフーディー セレステ","brand":"クラーゲス","main":"イカニンジャ"},
+{"key":"clothing-10015","name":"カモパーカー スイトン","brand":"エゾッコリー","main":"インク効率アップ（サブ）"},
+{"key":"clt_sdodr000","name":"オーダースーツ","brand":"","main":""},
+{"key":"clothing-29200","name":"オーダースーツ レプリカ","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"clothing-8000","name":"オータムネル","brand":"ロッケンベルグ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-8001","name":"イカスタンシャツ","brand":"クラーゲス","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-8002","name":"ギンガムチェック ミドリ","brand":"エゾッコ","main":"サブ性能アップ"},
+{"key":"clothing-8003","name":"シロシャツ","brand":"ジモン","main":"インク回復力アップ"},
+{"key":"clothing-8004","name":"ウーニーズBBシャツ","brand":"アイロニック","main":"ヒト移動速度アップ"},
+{"key":"clothing-8005","name":"おどるイカアロハ","brand":"フォーリマ","main":"インク回復力アップ"},
+{"key":"clothing-8006","name":"ギンガムチェック アカ","brand":"エゾッコ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-8007","name":"ベイビークラゲシャツ","brand":"ジモン","main":"サブ影響軽減"},
+{"key":"clothing-8008","name":"ミスターベースボール","brand":"ホッコリー","main":"スペシャル増加量アップ"},
+{"key":"clothing-8009","name":"ミックスシャツ グレー","brand":"エゾッコ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-8010","name":"ヴィンテージチェック","brand":"ロッケンベルグ","main":"リベンジ"},
+{"key":"clothing-8011","name":"マルエリシャツ","brand":"ロッケンベルグ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-8012","name":"ロゴマシマシアロハ","brand":"エゾッコ","main":"インク回復力アップ"},
+{"key":"clothing-8013","name":"ブロックストライプシャツ","brand":"ジモン","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-8014","name":"シャンブレーシャツ","brand":"ジモン","main":"サブ性能アップ"},
+{"key":"clothing-8015","name":"タイシャツ","brand":"ジモン","main":"スペシャル減少量ダウン"},
+{"key":"clothing-8017","name":"ピーターパンクシャツ","brand":"アナアキ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-8018","name":"タコボウラーシャツ","brand":"クラーゲス","main":"インク効率アップ（メイン）"},
+{"key":"clothing-8019","name":"スミカケシャツ","brand":"タタキケンサキ","main":"スペシャル増加量アップ"},
+{"key":"clothing-8020","name":"パラシューター ザクロ","brand":"アナアキ","main":"スペシャル増加量アップ"},
+{"key":"clothing-8021","name":"タイツキベイビークラゲ","brand":"ジモン","main":"アクション強化"},
+{"key":"clothing-8022","name":"パラシューター プルーン","brand":"アナアキ","main":"イカニンジャ"},
+{"key":"clothing-8023","name":"ピーターパンクタイ ブラッド","brand":"アナアキ","main":"相手インク影響軽減"},
+{"key":"clothing-8024","name":"チリメンタコアロハ","brand":"クラーゲス","main":"サブ影響軽減"},
+{"key":"clothing-8025","name":"アナアキオンブレネル","brand":"アナアキ","main":"サブ影響軽減"},
+{"key":"clothing-8026","name":"スミヌキシャツ","brand":"タタキケンサキ","main":"インク回復力アップ"},
+{"key":"clothing-8027","name":"レイヤードットシャツ","brand":"ホタックス","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-8028","name":"タタキBBBシャツ","brand":"タタキケンサキ","main":"スペシャル増加量アップ"},
+{"key":"clothing-8030","name":"タツノコキューバ","brand":"クラーゲス","main":"スペシャル減少量ダウン"},
+{"key":"clothing-8031","name":"ピエロシャツ","brand":"シチリン","main":"スペシャル減少量ダウン"},
+{"key":"clothing-8032","name":"ジャコスカウト","brand":"エゾッコリー","main":"相手インク影響軽減"},
+{"key":"clothing-8033","name":"フィレシャツ サファリ","brand":"シチリン","main":"イカニンジャ"},
+{"key":"clothing-8034","name":"ステッチシャツ ヤガラ","brand":"クラーゲス","main":"サブ性能アップ"},
+{"key":"clothing-8035","name":"スミコボシシャツ","brand":"タタキケンサキ","main":"ヒト移動速度アップ"},
+{"key":"clothing-8036","name":"スミチラシシャツ","brand":"タタキケンサキ","main":"復活時間短縮"},
+{"key":"clothing-8037","name":"バンドカラー ストライプ","brand":"ジモン","main":"スペシャル性能アップ"},
+{"key":"clothing-8038","name":"バンドカラー ムジ","brand":"ジモン","main":"サーマルインク"},
+{"key":"clothing-8039","name":"パッチワークシャツ","brand":"エゾッコリー","main":"イカダッシュ速度アップ"},
+{"key":"clothing-8040","name":"フィレシャツ アーバン","brand":"シチリン","main":"復活ペナルティアップ"},
+{"key":"clothing-8041","name":"イシダイストライプスユニ","brand":"ヤコ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-8042","name":"オーシャンリゾートアロハ","brand":"クラーゲス","main":"リベンジ"},
+{"key":"clothing-8043","name":"ジャコスカウト ハマチ","brand":"エゾッコリー","main":"サブ性能アップ"},
+{"key":"clothing-7000","name":"カレッジスウェット グレー","brand":"ジモン","main":"イカダッシュ速度アップ"},
+{"key":"clothing-7001","name":"イカバッテン マスタード","brand":"バトロイカ","main":"サブ性能アップ"},
+{"key":"clothing-7002","name":"レトロジャッジ","brand":"バトロイカ","main":"サブ影響軽減"},
+{"key":"clothing-7003","name":"ホッコリー ネイビー","brand":"ホッコリー","main":"サブ性能アップ"},
+{"key":"clothing-7004","name":"カレッジスウェット ネイビー","brand":"ジモン","main":"相手インク影響軽減"},
+{"key":"clothing-7005","name":"リールロールスウェット","brand":"エゾッコ","main":"スペシャル性能アップ"},
+{"key":"clothing-7006","name":"イカリスウェット","brand":"バトロイカ","main":"アクション強化"},
+{"key":"clothing-7007","name":"ドロップスウェット ネガ","brand":"タタキケンサキ","main":"リベンジ"},
+{"key":"clothing-7008","name":"ショートニットカサネ","brand":"タタキケンサキ","main":"アクション強化"},
+{"key":"clothing-7009","name":"ドロップスウェット ポジ","brand":"タタキケンサキ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-7010","name":"アナアキニット アオソデ","brand":"アナアキ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-7011","name":"アナアキニット キソデ","brand":"アナアキ","main":"復活時間短縮"},
+{"key":"clothing-7012","name":"アナアキニット アカソデ","brand":"アナアキ","main":"リベンジ"},
+{"key":"clothing-7013","name":"エンペーサートレーナー","brand":"エンペリー","main":"サーマルインク"},
+{"key":"clothing-7014","name":"オクタリアンレトロ","brand":"アタリメイド","main":"復活ペナルティアップ"},
+{"key":"clothing-7015","name":"ヤコピステ","brand":"ヤコ","main":"スペシャル性能アップ"},
+{"key":"clothing-7016","name":"クラマナスウェット","brand":"クラーゲス","main":"復活ペナルティアップ"},
+{"key":"clothing-7017","name":"3Dニット シャーク","brand":"クラーゲス","main":"サーマルインク"},
+{"key":"clothing-7018","name":"タコピステ ブルー","brand":"ヤコ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-7019","name":"タコピステ ホワイト","brand":"ヤコ","main":"復活ペナルティアップ"},
+{"key":"clothing-7020","name":"3Dニット ホエール","brand":"クラーゲス","main":"インク回復力アップ"},
+{"key":"clothing-7021","name":"フードレスパーカー イエロー","brand":"エゾッコリー","main":"ヒト移動速度アップ"},
+{"key":"clothing-7022","name":"フードレスパーカー マルチ","brand":"エゾッコリー","main":"アクション強化"},
+{"key":"clothing-7023","name":"フードレスパーカー グリーン","brand":"エゾッコリー","main":"サーマルインク"},
+{"key":"clothing-7024","name":"ワケワカメニット","brand":"シチリン","main":"サーマルインク"},
+{"key":"clothing-7025","name":"CFHパーカー","brand":"シチリン","main":"インク回復力アップ"},
+{"key":"clothing-2000","name":"ボーダーホワイト","brand":"ジモン","main":"復活時間短縮"},
+{"key":"clothing-2001","name":"バニーポップ ブラック","brand":"エゾッコ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-2002","name":"カモフラパープル","brand":"ヤコ","main":"サブ性能アップ"},
+{"key":"clothing-2003","name":"ボーダーネイビー","brand":"ジモン","main":"インク回復力アップ"},
+{"key":"clothing-2004","name":"エゾッコラグラン","brand":"エゾッコ","main":"サブ影響軽減"},
+{"key":"clothing-2005","name":"カレッジラグラン","brand":"ジモン","main":"リベンジ"},
+{"key":"clothing-2006","name":"ハラグロラグラン","brand":"ロッケンベルグ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-2007","name":"ハラシロラグラン","brand":"ロッケンベルグ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-2008","name":"バトロング ホワイト","brand":"バトロイカ","main":"インク回復力アップ"},
+{"key":"clothing-2009","name":"ボーダーモスグリーン","brand":"シグレニ","main":"イカニンジャ"},
+{"key":"clothing-2010","name":"イカバッテンロング","brand":"バトロイカ","main":"リベンジ"},
+{"key":"clothing-2011","name":"アイロニックロング","brand":"アイロニック","main":"スペシャル性能アップ"},
+{"key":"clothing-2012","name":"ヤマビコボーダー","brand":"シグレニ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-2013","name":"ゆとりボーダー ピンク","brand":"ジモン","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-2014","name":"トビウォーズHKユニ","brand":"アイロニック","main":"アクション強化"},
+{"key":"clothing-2015","name":"アナアキロンT ドライブ","brand":"アナアキ","main":"サーマルインク"},
+{"key":"clothing-2016","name":"ゆとりボーダー ライム","brand":"ジモン","main":"相手インク影響軽減"},
+{"key":"clothing-2017","name":"アナアキロンT イボルブ","brand":"アナアキ","main":"復活ペナルティアップ"},
+{"key":"clothing-2018","name":"エゾッコロンTキャロット","brand":"エゾッコ","main":"相手インク影響軽減"},
+{"key":"clothing-2019","name":"エゾッコロンTラディッシュ","brand":"エゾッコ","main":"リベンジ"},
+{"key":"clothing-2020","name":"タコロンT 黒","brand":"アタリメイド","main":"イカダッシュ速度アップ"},
+{"key":"clothing-2021","name":"ヤコラグランクレイジー","brand":"ヤコ","main":"イカニンジャ"},
+{"key":"clothing-2022","name":"タコロンT 赤","brand":"アタリメイド","main":"サブ影響軽減"},
+{"key":"clothing-2023","name":"ヤキフグ16bit カーキ","brand":"ホッコリー","main":"インク回復力アップ"},
+{"key":"clothing-2024","name":"ヤキフグ16bit ブルー","brand":"ホッコリー","main":"スペシャル減少量ダウン"},
+{"key":"clothing-2026","name":"カラマリフック ブラック","brand":"アナアキ","main":"スペシャル増加量アップ"},
+{"key":"clothing-2027","name":"カラマリフック ディープ","brand":"アナアキ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-2028","name":"シャークラグラン","brand":"アイロニック","main":"サブ影響軽減"},
+{"key":"clothing-1000","name":"イカホワイト","brand":"バトロイカ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1001","name":"イカノメＴ ブラック","brand":"アロメ","main":"ヒト移動速度アップ"},
+{"key":"clothing-1003","name":"イカノメＴ ライトブルー","brand":"アロメ","main":"アクション強化"},
+{"key":"clothing-1004","name":"ロッケンベルグＴ ホワイト","brand":"ロッケンベルグ","main":"インク回復力アップ"},
+{"key":"clothing-1005","name":"ロッケンベルグＴ ブラック","brand":"ロッケンベルグ","main":"復活ペナルティアップ"},
+{"key":"clothing-1006","name":"イカブラック","brand":"バトロイカ","main":"スペシャル性能アップ"},
+{"key":"clothing-1007","name":"サニーオレンジＴ","brand":"クラーゲス","main":"スペシャル増加量アップ"},
+{"key":"clothing-1008","name":"レイニーブルーＴ","brand":"クラーゲス","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1009","name":"イカジャマイカ","brand":"ホタックス","main":"スペシャル減少量ダウン"},
+{"key":"clothing-1010","name":"マルフグＴ","brand":"ホッコリー","main":"イカダッシュ速度アップ"},
+{"key":"clothing-1011","name":"ミントＴ","brand":"ホタックス","main":"サブ影響軽減"},
+{"key":"clothing-1012","name":"グレープＴ","brand":"ホタックス","main":"インク回復力アップ"},
+{"key":"clothing-1013","name":"ベクトルパターン レッド","brand":"ヤコ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1014","name":"ベクトルパターン グレー","brand":"ヤコ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-1015","name":"ヤマビコＴ ブルー","brand":"シグレニ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1016","name":"ヤマビコＴ アイボリー","brand":"シグレニ","main":"リベンジ"},
+{"key":"clothing-1017","name":"チドリメロンＴ","brand":"ホタックス","main":"イカダッシュ速度アップ"},
+{"key":"clothing-1018","name":"パイレーツボーダー","brand":"ジモン","main":"スペシャル性能アップ"},
+{"key":"clothing-1019","name":"マリンボーダー","brand":"ジモン","main":"ヒト移動速度アップ"},
+{"key":"clothing-1020","name":"ヤキフグ8bit ホワイト","brand":"ホッコリー","main":"サブ性能アップ"},
+{"key":"clothing-1021","name":"ヤキフグ8bit ブラック","brand":"ホッコリー","main":"サブ影響軽減"},
+{"key":"clothing-1022","name":"ガチホワイト","brand":"バトロイカ","main":"イカニンジャ"},
+{"key":"clothing-1023","name":"ガチブラック","brand":"バトロイカ","main":"復活ペナルティアップ"},
+{"key":"clothing-1026","name":"ニクショクＴ","brand":"ホッコリー","main":"サブ影響軽減"},
+{"key":"clothing-1027","name":"パールドットＴ","brand":"ホタックス","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1028","name":"タコＴ","brand":"アタリメイド","main":"リベンジ"},
+{"key":"clothing-1029","name":"ソウショクＴ","brand":"ホッコリー","main":"イカニンジャ"},
+{"key":"clothing-1030","name":"イカブラックV","brand":"バトロイカ","main":"サーマルインク"},
+{"key":"clothing-1031","name":"デカロゴＴ シロ","brand":"アイロニック","main":"相手インク影響軽減"},
+{"key":"clothing-1032","name":"スウェットT ゴブ","brand":"タタキケンサキ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1033","name":"キングHKシャツ","brand":"エンペリー","main":"復活ペナルティアップ"},
+{"key":"clothing-1034","name":"ヤキフグ8bit グレー","brand":"ホッコリー","main":"スペシャル増加量アップ"},
+{"key":"clothing-1035","name":"イカホワイトV","brand":"バトロイカ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-1036","name":"ガンガゼロックT シロ","brand":"ロッケンベルグ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1037","name":"ガンガゼロックT クロ","brand":"ロッケンベルグ","main":"インク回復力アップ"},
+{"key":"clothing-1038","name":"バンドT WETFLOOR","brand":"ロッケンベルグ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-1039","name":"バンドT SQUIDSQUAD","brand":"ロッケンベルグ","main":"相手インク影響軽減"},
+{"key":"clothing-1040","name":"デカロゴT ノーコン","brand":"アイロニック","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1041","name":"ミスターシュラッグT","brand":"クラーゲス","main":"相手インク影響軽減"},
+{"key":"clothing-1042","name":"バンドT ABXY","brand":"ロッケンベルグ","main":"アクション強化"},
+{"key":"clothing-1043","name":"バンドT HIGHTIDEERA","brand":"ロッケンベルグ","main":"サーマルインク"},
+{"key":"clothing-1046","name":"ω-3T","brand":"ホッコリー","main":"復活ペナルティアップ"},
+{"key":"clothing-1047","name":"アナアキT ポルポピック","brand":"アナアキ","main":"ヒト移動速度アップ"},
+{"key":"clothing-1048","name":"ホットグラデT","brand":"ホタックス","main":"スペシャル増加量アップ"},
+{"key":"clothing-1049","name":"ヤコタイダイ ギャラクシー","brand":"ヤコ","main":"サーマルインク"},
+{"key":"clothing-1050","name":"ヤコタイダイ レインボー","brand":"ヤコ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-1051","name":"ミズシュラッグT","brand":"クラーゲス","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1052","name":"リーグT","brand":"バトロイカ","main":"スペシャル性能アップ"},
+{"key":"clothing-1053","name":"フレンドT","brand":"バトロイカ","main":"サーマルインク"},
+{"key":"clothing-1054","name":"アロメスローガンT","brand":"アロメ","main":"スペシャル増加量アップ"},
+{"key":"clothing-1055","name":"アイスグラデT","brand":"ホタックス","main":"イカニンジャ"},
+{"key":"clothing-1056","name":"キングオクトHKシャツ","brand":"エンペリー","main":"スペシャル増加量アップ"},
+{"key":"clothing-1057","name":"デカロTキウイ","brand":"アイロニック","main":"復活時間短縮"},
+{"key":"clothing-1058","name":"デカロTゴールデン","brand":"アイロニック","main":"サーマルインク"},
+{"key":"clothing-1059","name":"キングオクトTブラックベロア","brand":"エンペリー","main":"アクション強化"},
+{"key":"clothing-1060","name":"キングオクトTミドリベロア","brand":"エンペリー","main":"スペシャル減少量ダウン"},
+{"key":"clothing-1062","name":"サキイカホワイト","brand":"バトロイカ","main":"復活時間短縮"},
+{"key":"clothing-1063","name":"アロメT ゴブゴブ","brand":"アロメ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1066","name":"アナアキT チョーカー","brand":"アナアキ","main":"スペシャル性能アップ"},
+{"key":"clothing-1067","name":"アナアキT アシメブレス","brand":"アナアキ","main":"リベンジ"},
+{"key":"clothing-1068","name":"リイシューT ホワイト","brand":"アロメ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1069","name":"リイシューT ブルー","brand":"アロメ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-1070","name":"リイシューT ブラウン","brand":"アロメ","main":"イカニンジャ"},
+{"key":"clothing-1071","name":"バラズシ ノリマキ","brand":"バラズシ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-1072","name":"バラズシT ハクマイ","brand":"バラズシ","main":"リベンジ"},
+{"key":"clothing-1073","name":"バラズシT ゲンマイ","brand":"バラズシ","main":"相手インク影響軽減"},
+{"key":"clothing-1074","name":"バラズシT セキハン","brand":"バラズシ","main":"サブ影響軽減"},
+{"key":"clothing-1075","name":"イコT ゴブゴブ","brand":"バトロイカ","main":"アクション強化"},
+{"key":"clothing-1076","name":"イカサンT","brand":"バトロイカ","main":"復活時間短縮"},
+{"key":"clothing-1077","name":"タコサンT","brand":"バトロイカ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-1078","name":"ヤコT ヘヴィクラブ","brand":"ヤコ","main":"インク回復力アップ"},
+{"key":"clothing-1079","name":"ヤコT メタルエイリアン","brand":"ヤコ","main":"復活時間短縮"},
+{"key":"clothing-1081","name":"ヤコT ゴブゴブ","brand":"ヤコ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-1082","name":"リンガーT パイン","brand":"アイロニック","main":"インク回復力アップ"},
+{"key":"clothing-1083","name":"リンガーT アップル","brand":"アイロニック","main":"サブ性能アップ"},
+{"key":"clothing-1084","name":"トワイライトグラデT","brand":"ホタックス","main":"サーマルインク"},
+{"key":"clothing-1085","name":"サンセットグラデT","brand":"ホタックス","main":"スペシャル性能アップ"},
+{"key":"clothing-1086","name":"ビバレッジT リコピン","brand":"ホタックス","main":"相手インク影響軽減"},
+{"key":"clothing-1087","name":"ビバレッジT セサミン","brand":"ホタックス","main":"スペシャル減少量ダウン"},
+{"key":"clothing-1088","name":"ガブリエルT","brand":"ホタックス","main":"アクション強化"},
+{"key":"clothing-1089","name":"コントレイルボーダー","brand":"ホタックス","main":"リベンジ"},
+{"key":"clothing-1090","name":"スシズメブロブ ライム","brand":"シチリン","main":"サブ性能アップ"},
+{"key":"clothing-1091","name":"スシズメブロブ ベリー","brand":"シチリン","main":"ヒト移動速度アップ"},
+{"key":"clothing-1092","name":"エゾッコリーT ホワイト","brand":"エゾッコリー","main":"スペシャル性能アップ"},
+{"key":"clothing-1093","name":"エゾッコリーT ネイビー","brand":"エゾッコリー","main":"スペシャル増加量アップ"},
+{"key":"clothing-1094","name":"バラズシ アカシソマキ","brand":"バラズシ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-1095","name":"キングシースルーT","brand":"エンペリー","main":"ヒト移動速度アップ"},
+{"key":"clothing-3000","name":"レイヤード ホワイト","brand":"バトロイカ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-3001","name":"マスタードガサネ","brand":"バトロイカ","main":"スーパージャンプ時間短縮"},
+{"key":"clothing-3002","name":"カモガサネ","brand":"バトロイカ","main":"スペシャル増加量アップ"},
+{"key":"clothing-3003","name":"レイヤード ブラック","brand":"バトロイカ","main":"インク効率アップ（メイン）"},
+{"key":"clothing-3004","name":"アイロニックレイヤード","brand":"アイロニック","main":"復活ペナルティアップ"},
+{"key":"clothing-3005","name":"ガチガサネ","brand":"バトロイカ","main":"ヒト移動速度アップ"},
+{"key":"clothing-3006","name":"チョコガサネ","brand":"ヤコ","main":"インク効率アップ（サブ）"},
+{"key":"clothing-3007","name":"かくれパイレーツ","brand":"アロメ","main":"復活ペナルティアップ"},
+{"key":"clothing-3008","name":"ベクトルラインガサネ","brand":"ヤコ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-3009","name":"グリーンＴ","brand":"フォーリマ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-3010","name":"アロメテックT レッド","brand":"アロメ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-3011","name":"アロメテックT ブルー","brand":"アロメ","main":"復活時間短縮"},
+{"key":"clothing-3013","name":"イカイエローVガサネ","brand":"バトロイカ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-6000","name":"バスケジャージ ホーム","brand":"アイロニック","main":"スペシャル減少量ダウン"},
+{"key":"clothing-6001","name":"バスケジャージ アウェイ","brand":"アイロニック","main":"インク効率アップ（サブ）"},
+{"key":"clothing-6003","name":"キングタンク ホワイト","brand":"エンペリー","main":"リベンジ"},
+{"key":"clothing-6004","name":"キングタンク スラッシュ","brand":"エンペリー","main":"サーマルインク"},
+{"key":"clothing-6005","name":"キングタンク マリン","brand":"エンペリー","main":"相手インク影響軽減"},
+{"key":"clothing-6006","name":"ロブスターズユニ","brand":"アロメ","main":"サブ性能アップ"},
+{"key":"clothing-6007","name":"ウミボーズ アウェイ","brand":"ヤコ","main":"ヒト移動速度アップ"},
+{"key":"clothing-6008","name":"ウミボーズ ホーム","brand":"ヤコ","main":"リベンジ"},
+{"key":"clothing-28000","name":"アゲアゲコロモ","brand":"バトロイカ","main":"スペシャル増加量アップ"},
+{"key":"clothing-28001","name":"ジャッジメントハンド","brand":"バトロイカ","main":"スペシャル増加量アップ"},
+{"key":"clothing-9000","name":"マウンテンダウン","brand":"シグレニ","main":"イカダッシュ速度アップ"},
+{"key":"clothing-9001","name":"フォレストダウン","brand":"シグレニ","main":"インク回復力アップ"},
+{"key":"clothing-9002","name":"アーバンベスト ナイト","brand":"ホッコリー","main":"アクション強化"},
+{"key":"clothing-9003","name":"アーバンベスト イエロー","brand":"ホッコリー","main":"リベンジ"},
+{"key":"clothing-9004","name":"イカゴッチンベスト","brand":"クラーゲス","main":"スペシャル性能アップ"},
+{"key":"clothing-9005","name":"イカノボリベスト","brand":"クラーゲス","main":"アクション強化"},
+{"key":"clothing-9007","name":"フィッシャーズベスト オジ","brand":"シグレニ","main":"復活時間短縮"},
+{"key":"clothing-9008","name":"フロントジップベスト","brand":"タタキケンサキ","main":"相手インク影響軽減"},
+{"key":"clothing-9009","name":"アロメランベスト シルバー","brand":"アロメ","main":"サーマルインク"},
+{"key":"clothing-9010","name":"ハンティングベストKK","brand":"シグレニ","main":"サブ性能アップ"},
+{"key":"clothing-9011","name":"タカアシプロテクターレッド","brand":"エンペリー","main":"サブ影響軽減"},
+{"key":"clothing-9012","name":"タカアシプロテクターライム","brand":"エンペリー","main":"イカダッシュ速度アップ"},
+{"key":"clothing-9013","name":"スミチラシベスト","brand":"タタキケンサキ","main":"サブ影響軽減"},
+{"key":"clothing-9014","name":"ハンティングベストBK","brand":"シグレニ","main":"スペシャル増加量アップ"},
+{"key":"clothing-9015","name":"スミコボシベスト","brand":"タタキケンサキ","main":"スペシャル減少量ダウン"},
+{"key":"clothing-9016","name":"アロメサイクルベスト","brand":"アロメ","main":"スペシャル性能アップ"},
+{"key":"clothing-9017","name":"ゴマサバスポーティージレ","brand":"シチリン","main":"サブ影響軽減"}
+],
+"shoes":[
+{"key":"shoes-25000","name":"スクールローファー ハイソ","brand":"amiibo","main":"インク効率アップ（サブ）"},
+{"key":"shoes-25001","name":"サムライシューズ","brand":"amiibo","main":"スペシャル性能アップ"},
+{"key":"shoes-25002","name":"パワードレッグス","brand":"amiibo","main":"インク効率アップ（メイン）"},
+{"key":"shoes-25003","name":"キルトローファー ルーズ","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"shoes-25004","name":"シノビアシ","brand":"amiibo","main":"イカダッシュ速度アップ"},
+{"key":"shoes-25005","name":"パワードレッグス オリジン","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"shoes-25006","name":"ヒメイトスニーカー","brand":"amiibo","main":"スペシャル増加量アップ"},
+{"key":"shoes-25007","name":"イイダチスリッポン","brand":"amiibo","main":"インク回復力アップ"},
+{"key":"shoes-25008","name":"エンチャントブーツ","brand":"amiibo","main":"ヒト移動速度アップ"},
+{"key":"shoes-25009","name":"タコティカルなすねあて","brand":"amiibo","main":"対物攻撃力アップ"},
+{"key":"shoes-25010","name":"ひれおくんのあし","brand":"amiibo","main":"復活時間短縮"},
+{"key":"shoes-25011","name":"イダテンヒモサン","brand":"amiibo","main":"受け身術"},
+{"key":"shoes-25012","name":"アンクルサポーター","brand":"amiibo","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-25013","name":"バーサークグリーブ","brand":"amiibo","main":"アクション強化"},
+{"key":"shoes-25014","name":"スクールローファー スゲソ","brand":"amiibo","main":"インク効率アップ（サブ）"},
+{"key":"shoes-25015","name":"キルトローファー スゲソ","brand":"amiibo","main":"サブ影響軽減"},
+{"key":"shoes-25018","name":"ホホジロノポックリ","brand":"amiibo","main":"相手インク影響軽減"},
+{"key":"shoes-25019","name":"オナガノタビ","brand":"amiibo","main":"スペシャル減少量ダウン"},
+{"key":"shoes-25020","name":"マンダノナガグツ","brand":"amiibo","main":"ステルスジャンプ"},
+{"key":"shoes-25021","name":"ワールドMCブーツ","brand":"amiibo","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-25022","name":"ワールドDJブーティー","brand":"amiibo","main":"サブ性能アップ"},
+{"key":"shoes-6000","name":"モトクロスブーツ","brand":"ロッケンベルグ","main":"復活時間短縮"},
+{"key":"shoes-6001","name":"ヌバックブーツ イエロー","brand":"ロッケンベルグ","main":"サブ性能アップ"},
+{"key":"shoes-6002","name":"ヌバックブーツ レッド","brand":"ロッケンベルグ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-6003","name":"モトクロス ソリッドブルー","brand":"ロッケンベルグ","main":"相手インク影響軽減"},
+{"key":"shoes-6004","name":"レイニーモスグリーン","brand":"シグレニ","main":"ステルスジャンプ"},
+{"key":"shoes-6005","name":"レイニーアセロラ","brand":"シグレニ","main":"ヒト移動速度アップ"},
+{"key":"shoes-6006","name":"ロッキンホワイト","brand":"ロッケンベルグ","main":"スペシャル増加量アップ"},
+{"key":"shoes-6007","name":"ロッキンチェリー","brand":"ロッケンベルグ","main":"サブ影響軽減"},
+{"key":"shoes-6008","name":"ロッキンイエロー","brand":"ロッケンベルグ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-6009","name":"レイニーシャボン","brand":"シグレニ","main":"受け身術"},
+{"key":"shoes-6010","name":"ミルキーダウンブーツ","brand":"アロメ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-6011","name":"アイスダウンブーツ","brand":"アロメ","main":"ステルスジャンプ"},
+{"key":"shoes-6012","name":"ハンティングブーツ","brand":"ジモン","main":"サブ影響軽減"},
+{"key":"shoes-6013","name":"ロッキンブラック","brand":"ロッケンベルグ","main":"アクション強化"},
+{"key":"shoes-6014","name":"シンカイレザーブーツ","brand":"ロッケンベルグ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-6016","name":"アナアキスパイダー6ホール","brand":"アナアキ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-6017","name":"シンリョクレザーブーツ","brand":"ロッケンベルグ","main":"受け身術"},
+{"key":"shoes-6018","name":"チャバハンティングブーツ","brand":"ジモン","main":"復活時間短縮"},
+{"key":"shoes-6019","name":"モトクロスM-DCB","brand":"ロッケンベルグ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-6020","name":"ヌバックブーツxSJ","brand":"ロッケンベルグ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-6021","name":"ダックブーツ スノウ","brand":"バラズシ","main":"復活時間短縮"},
+{"key":"shoes-6022","name":"ダックブーツ ブッシュ","brand":"バラズシ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-6023","name":"カセブカブーツ レッド","brand":"アナアキ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-6024","name":"カセブカブーツ ダップル","brand":"アナアキ","main":"受け身術"},
+{"key":"shoes-6025","name":"ロッキンピンク","brand":"ロッケンベルグ","main":"インク回復力アップ"},
+{"key":"shoes-6026","name":"ウォームブーツ","brand":"バラズシ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-6027","name":"カモチャームブーツ","brand":"エゾッコリー","main":"ヒト移動速度アップ"},
+{"key":"shoes-6028","name":"モトクロスM-DCR","brand":"ロッケンベルグ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-6029","name":"ダックブーツ カクタス","brand":"バラズシ","main":"インク回復力アップ"},
+{"key":"shoes-6030","name":"エンジニアブーツ","brand":"ロッケンベルグ","main":"スペシャル性能アップ"},
+{"key":"shoes-4002","name":"ブルーベリーコンフォート","brand":"クラーゲス","main":"インク効率アップ（サブ）"},
+{"key":"shoes-4003","name":"アケビコンフォート","brand":"クラーゲス","main":"対物攻撃力アップ"},
+{"key":"shoes-21001","name":"マッドラバー","brand":"クマサン商会","main":"相手インク影響軽減"},
+{"key":"shoes-21002","name":"ノンスリップタクミ","brand":"クマサン商会","main":"ステルスジャンプ"},
+{"key":"shoes-21003","name":"ゾネスティックブーツ","brand":"クマサン商会","main":"対物攻撃力アップ"},
+{"key":"shoes-21004","name":"チギリノヒモ","brand":"クマサン商会","main":"スペシャル増加量アップ"},
+{"key":"shoes-21005","name":"ゲソバタアシスト","brand":"クマサン商会","main":"イカダッシュ速度アップ"},
+{"key":"shoes-21006","name":"バンカラコロン","brand":"クマサン商会","main":"受け身術"},
+{"key":"shoes-21007","name":"ローラーシューズGT","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"shoes-21008","name":"カリスマシンガーブーツ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"shoes-21009","name":"ノックアウトシューズ","brand":"クマサン商会","main":"復活時間短縮"},
+{"key":"shoes-1","name":"キャンバス ホワイト","brand":"クラーゲス","main":"スペシャル減少量ダウン"},
+{"key":"shoes-23000","name":"ノーリーチャッカ ヒメイト","brand":"エゾッコ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-23001","name":"エギング4 ヒメキン","brand":"エンペリー","main":"受け身術"},
+{"key":"shoes-23002","name":"ロッキンクラウン","brand":"ロッケンベルグ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-23003","name":"アカツキアローズ","brand":"ヤコ","main":"インク回復力アップ"},
+{"key":"shoes-23004","name":"ノーリーチャッカ イイダチ","brand":"エゾッコ","main":"スペシャル性能アップ"},
+{"key":"shoes-23005","name":"エギング4 イイマリ","brand":"エンペリー","main":"サブ影響軽減"},
+{"key":"shoes-23006","name":"パワーストリップ トルーパー","brand":"ヤコ","main":"サブ性能アップ"},
+{"key":"shoes-23007","name":"ミッドナイトスリッポン","brand":"クラーゲス","main":"対物攻撃力アップ"},
+{"key":"shoes-23008","name":"エギング3xHF","brand":"エンペリー","main":"サブ性能アップ"},
+{"key":"shoes-23009","name":"エギング3xOU","brand":"エンペリー","main":"対物攻撃力アップ"},
+{"key":"shoes-23010","name":"エギング3xMT","brand":"エンペリー","main":"ステルスジャンプ"},
+{"key":"shoes-23011","name":"スリミクロッグ クサリ","brand":"エゾッコリー","main":"インク効率アップ（メイン）"},
+{"key":"shoes-23012","name":"スリミクロッグ スタッズ","brand":"エゾッコリー","main":"インク回復力アップ"},
+{"key":"shoes-23013","name":"スリミクロッグ マーブル","brand":"エゾッコリー","main":"受け身術"},
+{"key":"shoes-23014","name":"サンモンヨウダックブーツ","brand":"バラズシ","main":"受け身術"},
+{"key":"shoes-23015","name":"サンモンヨウキャンバスHi","brand":"クラーゲス","main":"アクション強化"},
+{"key":"shoes-23016","name":"サンモンヨウシャワサン","brand":"エゾッコリー","main":"スペシャル増加量アップ"},
+{"key":"shoes-8000","name":"ラバーソール ホワイト","brand":"ロッケンベルグ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-8001","name":"ラバーソール チェリー","brand":"ロッケンベルグ","main":"ステルスジャンプ"},
+{"key":"shoes-8002","name":"ラバーソール ターコイズ","brand":"ロッケンベルグ","main":"スペシャル増加量アップ"},
+{"key":"shoes-8003","name":"イカスミチップ","brand":"ロッケンベルグ","main":"復活時間短縮"},
+{"key":"shoes-8004","name":"イカヤキチップ","brand":"ロッケンベルグ","main":"サブ影響軽減"},
+{"key":"shoes-8005","name":"イカボウズキャメル","brand":"ロッケンベルグ","main":"スペシャル性能アップ"},
+{"key":"shoes-8006","name":"スモークチップ","brand":"ロッケンベルグ","main":"対物攻撃力アップ"},
+{"key":"shoes-8007","name":"ネイビーチップ レッドソール","brand":"ロッケンベルグ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-8008","name":"グレーチップ イエローソール","brand":"ロッケンベルグ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-8009","name":"イカボウズジェットブラック","brand":"ロッケンベルグ","main":"インク回復力アップ"},
+{"key":"shoes-8010","name":"アナアキラバー ハバネロ","brand":"アナアキ","main":"サブ性能アップ"},
+{"key":"shoes-8011","name":"アナアキラバー フェイク","brand":"アナアキ","main":"スペシャル性能アップ"},
+{"key":"shoes-8013","name":"チャッカブーツ サンド","brand":"バラズシ","main":"ステルスジャンプ"},
+{"key":"shoes-8014","name":"デッキシューズ フカイリ","brand":"ロッケンベルグ","main":"相手インク影響軽減"},
+{"key":"shoes-8015","name":"デッキシューズ ブレンド","brand":"ロッケンベルグ","main":"アクション強化"},
+{"key":"shoes-8016","name":"シーホースビットローファー","brand":"アナアキ","main":"ヒト移動速度アップ"},
+{"key":"shoes-27000","name":"ヒーローキックス レプリカ","brand":"アタリメイド","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-27004","name":"アーマーブーツ レプリカ","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shs_msn110","name":"ケタコゾネスブーツ","brand":"アタリメイド","main":"対物攻撃力アップ"},
+{"key":"shs_msn200","name":"タコ・ブーツ","brand":"アタリメイド","main":"対物攻撃力アップ"},
+{"key":"shs_msn301","name":"サバイバルフット","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shs_msn302","name":"ヒーローブーツLv1","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shs_msn303","name":"ヒーローブーツLv2","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shs_msn304","name":"ヒーローブーツLv3","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shs_msn305","name":"ヒーローブーツST","brand":"アタリメイド","main":"インク効率アップ（メイン）"},
+{"key":"shoes-27306","name":"ヒーローブーツ レプリカ","brand":"アタリメイド","main":"相手インク影響軽減"},
+{"key":"shoes-27307","name":"サバイバルフット レプリカ","brand":"アタリメイド","main":"ステルスジャンプ"},
+{"key":"shs_msn310","name":"でんせつのゾーリ","brand":"アタリメイド","main":""},
+{"key":"shoes-27311","name":"コマンダーゾーリ レプリカ","brand":"アタリメイド","main":"スペシャル性能アップ"},
+{"key":"shoes-4000","name":"オイスタークロッグ","brand":"クラーゲス","main":"ヒト移動速度アップ"},
+{"key":"shoes-4001","name":"チョコクロッグ","brand":"クラーゲス","main":"復活時間短縮"},
+{"key":"shoes-4007","name":"デルタストラップ ネオン","brand":"シグレニ","main":"サブ性能アップ"},
+{"key":"shoes-4008","name":"BBサンダル","brand":"エゾッコ","main":"対物攻撃力アップ"},
+{"key":"shoes-4009","name":"デルタストラップ スノー","brand":"シグレニ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-4010","name":"デルタストラップ ルミナス","brand":"シグレニ","main":"アクション強化"},
+{"key":"shoes-4011","name":"ヤキフグシャワサン アカ","brand":"ホッコリー","main":"対物攻撃力アップ"},
+{"key":"shoes-4012","name":"ヤキフグシャワサン キ","brand":"ホッコリー","main":"アクション強化"},
+{"key":"shoes-4013","name":"フジツボペタサン","brand":"シグレニ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-4014","name":"フィッシュボーンワラチ","brand":"ロッケンベルグ","main":"インク回復力アップ"},
+{"key":"shoes-4015","name":"アローズサンダル アオキ","brand":"ヤコ","main":"インク回復力アップ"},
+{"key":"shoes-4016","name":"BSサンダル","brand":"シチリン","main":"相手インク影響軽減"},
+{"key":"shoes-4017","name":"ベリベリサン オレンジ","brand":"アイロニック","main":"ヒト移動速度アップ"},
+{"key":"shoes-4018","name":"アローズサンダル ムラキ","brand":"ヤコ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-4019","name":"アナアキストラップ レザー","brand":"アナアキ","main":"対物攻撃力アップ"},
+{"key":"shoes-4020","name":"イカボーンサンダル","brand":"シチリン","main":"インク効率アップ（サブ）"},
+{"key":"shoes-4021","name":"ベリベリサン マゼンタ","brand":"アイロニック","main":"アクション強化"},
+{"key":"shoes-4022","name":"ベリベリサン シアン","brand":"アイロニック","main":"スペシャル減少量ダウン"},
+{"key":"shoes-4023","name":"エゾックロッグ ネイビー","brand":"エゾッコリー","main":"サブ性能アップ"},
+{"key":"shoes-4024","name":"エゾックロッグ レッド","brand":"エゾッコリー","main":"インク効率アップ（サブ）"},
+{"key":"shoes-4025","name":"エゾックロッグ イエロー","brand":"エゾッコリー","main":"サブ影響軽減"},
+{"key":"shoes-4026","name":"エゾックロッグ グリーン","brand":"エゾッコリー","main":"スペシャル性能アップ"},
+{"key":"shoes-4027","name":"イカニラミサボ","brand":"クラーゲス","main":"インク効率アップ（メイン）"},
+{"key":"shoes-4028","name":"ホネナラベサボ","brand":"クラーゲス","main":"相手インク影響軽減"},
+{"key":"shs_sdodr000","name":"オーダーシューズ","brand":"","main":""},
+{"key":"shoes-29200","name":"オーダーシューズ レプリカ","brand":"アタリメイド","main":"ヒト移動速度アップ"},
+{"key":"shoes-2000","name":"シーホースHi レッド","brand":"アイロニック","main":"インク効率アップ（メイン）"},
+{"key":"shoes-2001","name":"シーホースHi ゾンビ","brand":"アイロニック","main":"スペシャル増加量アップ"},
+{"key":"shoes-2002","name":"キャンバスHi マッシュルーム","brand":"クラーゲス","main":"ステルスジャンプ"},
+{"key":"shoes-2003","name":"シーホースHi パープル","brand":"アイロニック","main":"スペシャル性能アップ"},
+{"key":"shoes-2004","name":"キャンバスHi モロヘイヤ","brand":"クラーゲス","main":"インク回復力アップ"},
+{"key":"shoes-2005","name":"キャンバスHi トマト","brand":"クラーゲス","main":"相手インク影響軽減"},
+{"key":"shoes-2006","name":"シーホースHi ゴールド","brand":"アイロニック","main":"ヒト移動速度アップ"},
+{"key":"shoes-2008","name":"シャークモカシン","brand":"ジモン","main":"サブ性能アップ"},
+{"key":"shoes-2009","name":"ジョーズモカシン","brand":"ジモン","main":"インク回復力アップ"},
+{"key":"shoes-2010","name":"デカロニックチョコレート","brand":"アイロニック","main":"相手インク影響軽減"},
+{"key":"shoes-2011","name":"デカロニックミント","brand":"アイロニック","main":"受け身術"},
+{"key":"shoes-2012","name":"デカロニックブラック","brand":"アイロニック","main":"アクション強化"},
+{"key":"shoes-2013","name":"ピラニアモカシン","brand":"ジモン","main":"ステルスジャンプ"},
+{"key":"shoes-2014","name":"ノリマキ750 ホワイト","brand":"アロメ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-2015","name":"ノリマキ750 ブラック","brand":"アロメ","main":"スペシャル増加量アップ"},
+{"key":"shoes-2016","name":"オルカHi サンセット","brand":"ヤコ","main":"受け身術"},
+{"key":"shoes-2017","name":"エギング4 アカクロ","brand":"エンペリー","main":"スペシャル増加量アップ"},
+{"key":"shoes-2018","name":"エギング4 アオクロ","brand":"エンペリー","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-2019","name":"ウミウシタウンHi グレー","brand":"アロメ","main":"サブ影響軽減"},
+{"key":"shoes-2020","name":"オルカHi","brand":"ヤコ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2022","name":"エンペリアルNV","brand":"エンペリー","main":"インク効率アップ（メイン）"},
+{"key":"shoes-2023","name":"ウミウシタウンHi アンバー","brand":"アロメ","main":"受け身術"},
+{"key":"shoes-2024","name":"イロマキ750 イエロー","brand":"アロメ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2025","name":"エギング5 シロアカ","brand":"エンペリー","main":"ヒト移動速度アップ"},
+{"key":"shoes-2026","name":"エギング5 ハニオレ","brand":"エンペリー","main":"インク効率アップ（サブ）"},
+{"key":"shoes-2027","name":"エギング4 キイコン","brand":"エンペリー","main":"アクション強化"},
+{"key":"shoes-2028","name":"オルカHi ウーブン","brand":"ヤコ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-2029","name":"イロマキ750 グリーン","brand":"アロメ","main":"スペシャル性能アップ"},
+{"key":"shoes-2030","name":"イロマキ750 パープル","brand":"アロメ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-2031","name":"イロマキ750 レッド","brand":"アロメ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-2032","name":"イロマキ750 ブルー","brand":"アロメ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-2033","name":"イロマキ750 オレンジ","brand":"アロメ","main":"受け身術"},
+{"key":"shoes-2034","name":"パワーストリップ アカアシ","brand":"ヤコ","main":"ヒト移動速度アップ"},
+{"key":"shoes-2035","name":"パワーストリップ アオアシ","brand":"ヤコ","main":"復活時間短縮"},
+{"key":"shoes-2036","name":"ストリップ タタキベッチュー","brand":"タタキケンサキ","main":"サブ性能アップ"},
+{"key":"shoes-2037","name":"ゴマシオ270","brand":"アロメ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-2038","name":"エギング5 クロアオ","brand":"エンペリー","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2039","name":"オルカHi パッション","brand":"ヤコ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-2040","name":"キャンバスHi トリュフ","brand":"クラーゲス","main":"スペシャル性能アップ"},
+{"key":"shoes-2042","name":"パワーリセットHi","brand":"ヤコ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2043","name":"テンヤ8 レッド","brand":"アロメ","main":"復活時間短縮"},
+{"key":"shoes-2044","name":"テンヤ8 パープル","brand":"アロメ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2045","name":"01STER コハク","brand":"タタキケンサキ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-2046","name":"ウノアシHi","brand":"タタキケンサキ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-2047","name":"カモスニーカー ドトン","brand":"エゾッコリー","main":"ステルスジャンプ"},
+{"key":"shoes-2048","name":"カモスニーカー スイトン","brand":"エゾッコリー","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-2049","name":"パーチHi ホワイト","brand":"バラズシ","main":"サブ性能アップ"},
+{"key":"shoes-2050","name":"エギング3 アオクロシロ","brand":"エンペリー","main":"ステルスジャンプ"},
+{"key":"shoes-2051","name":"エギング3 アカシロクロ","brand":"エンペリー","main":"イカダッシュ速度アップ"},
+{"key":"shoes-2052","name":"01STER カンロ","brand":"タタキケンサキ","main":"スペシャル増加量アップ"},
+{"key":"shoes-2053","name":"エギング3 ZY","brand":"エンペリー","main":"イカダッシュ速度アップ"},
+{"key":"shoes-3000","name":"ピンクビーンズ","brand":"アロメ","main":"サブ性能アップ"},
+{"key":"shoes-3001","name":"オレンジアローズ","brand":"ヤコ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-3002","name":"ウミウシイエロー","brand":"アロメ","main":"相手インク影響軽減"},
+{"key":"shoes-3003","name":"ホワイトアローズ","brand":"ヤコ","main":"スペシャル性能アップ"},
+{"key":"shoes-3004","name":"シアンビーンズ","brand":"アロメ","main":"ステルスジャンプ"},
+{"key":"shoes-3005","name":"ウミウシブルー","brand":"アロメ","main":"スペシャル増加量アップ"},
+{"key":"shoes-3006","name":"ウミウシレッド","brand":"アロメ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-3007","name":"ウミウシパープル","brand":"アロメ","main":"ヒト移動速度アップ"},
+{"key":"shoes-3008","name":"クレイジーアローズ","brand":"ヤコ","main":"ステルスジャンプ"},
+{"key":"shoes-3009","name":"ブラックビーンズ","brand":"アロメ","main":"復活時間短縮"},
+{"key":"shoes-3010","name":"スミレビーンズ","brand":"アロメ","main":"対物攻撃力アップ"},
+{"key":"shoes-3011","name":"カナリアビーンズ","brand":"アロメ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-3012","name":"アロメッシュイエロー","brand":"アロメ","main":"アクション強化"},
+{"key":"shoes-3013","name":"アローズ タタキベッチュー","brand":"タタキケンサキ","main":"受け身術"},
+{"key":"shoes-3014","name":"アロメッシュバーミリオン","brand":"アロメ","main":"スペシャル性能アップ"},
+{"key":"shoes-3015","name":"エンペーサーCaO","brand":"エンペリー","main":"対物攻撃力アップ"},
+{"key":"shoes-3016","name":"エンペーサーAg","brand":"エンペリー","main":"インク回復力アップ"},
+{"key":"shoes-3017","name":"エンペーサーAu","brand":"エンペリー","main":"復活時間短縮"},
+{"key":"shoes-3018","name":"ウミウシボルト95","brand":"アロメ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-3019","name":"アスレチックアローズ","brand":"ヤコ","main":"対物攻撃力アップ"},
+{"key":"shoes-3020","name":"イカサシ スクランブル","brand":"アロメ","main":"スペシャル増加量アップ"},
+{"key":"shoes-3021","name":"グッピーフラミンゴ","brand":"アロメ","main":"ヒト移動速度アップ"},
+{"key":"shoes-3022","name":"MOVEレッド","brand":"アロメ","main":"サブ性能アップ"},
+{"key":"shoes-3023","name":"MODZ-9","brand":"シチリン","main":"スペシャル性能アップ"},
+{"key":"shoes-3024","name":"シェルバシラWO","brand":"ヤコ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-3025","name":"フカヒレニマイバ","brand":"シチリン","main":"サブ性能アップ"},
+{"key":"shoes-3026","name":"シャコナックル","brand":"エンペリー","main":"相手インク影響軽減"},
+{"key":"shoes-3027","name":"MODZ-9S","brand":"シチリン","main":"スペシャル増加量アップ"},
+{"key":"shoes-3028","name":"クラゲイターAKA","brand":"シグレニ","main":"対物攻撃力アップ"},
+{"key":"shoes-3029","name":"クラゲイターMIZ","brand":"シグレニ","main":"復活時間短縮"},
+{"key":"shoes-3030","name":"グッピーフルブラック","brand":"アロメ","main":"サブ影響軽減"},
+{"key":"shoes-3031","name":"LT90-3","brand":"アイロニック","main":"インク効率アップ（サブ）"},
+{"key":"shoes-1000","name":"グリッチョ ブルー","brand":"エゾッコ","main":"サブ影響軽減"},
+{"key":"shoes-1001","name":"キャンバス バナナ","brand":"クラーゲス","main":"サブ影響軽減"},
+{"key":"shoes-1002","name":"グリッチョ グリーン 限定版","brand":"エゾッコ","main":"インク効率アップ（サブ）"},
+{"key":"shoes-1003","name":"シーホース ホワイト","brand":"アイロニック","main":"インク回復力アップ"},
+{"key":"shoes-1004","name":"グリッチョ オレンジ","brand":"エゾッコ","main":"イカダッシュ速度アップ"},
+{"key":"shoes-1005","name":"シーホース ブラックレザー","brand":"アイロニック","main":"イカダッシュ速度アップ"},
+{"key":"shoes-1006","name":"キャンバス クマノミ","brand":"クラーゲス","main":"スペシャル増加量アップ"},
+{"key":"shoes-1007","name":"シーホース イエロー","brand":"アイロニック","main":"サブ影響軽減"},
+{"key":"shoes-1008","name":"ベリベリホワイト","brand":"ジモン","main":"インク効率アップ（サブ）"},
+{"key":"shoes-1009","name":"ベリベリレッド","brand":"ジモン","main":"相手インク影響軽減"},
+{"key":"shoes-1010","name":"ユデスパイカ","brand":"ヤコ","main":"サブ影響軽減"},
+{"key":"shoes-1011","name":"レアスパイカ","brand":"ヤコ","main":"相手インク影響軽減"},
+{"key":"shoes-1012","name":"ボルダーシューズ タイノエ","brand":"シグレニ","main":"スペシャル減少量ダウン"},
+{"key":"shoes-1013","name":"ボルダーシューズ ハザクラ","brand":"シグレニ","main":"スペシャル増加量アップ"},
+{"key":"shoes-1014","name":"ヒモヒモグリーン","brand":"ジモン","main":"アクション強化"},
+{"key":"shoes-1015","name":"デカロノーレース ホワイト","brand":"アイロニック","main":"ヒト移動速度アップ"},
+{"key":"shoes-1016","name":"デカロノーレース ブルー","brand":"アイロニック","main":"ステルスジャンプ"},
+{"key":"shoes-1017","name":"ノーリーチャッカ グレー","brand":"エゾッコ","main":"インク回復力アップ"},
+{"key":"shoes-1018","name":"ノーリーチャッカ トライブ","brand":"エゾッコ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-1019","name":"ノーリーチャッカ ロビンズ","brand":"エゾッコ","main":"相手インク影響軽減"},
+{"key":"shoes-1020","name":"スパイカ タタキベッチュー","brand":"タタキケンサキ","main":"アクション強化"},
+{"key":"shoes-1021","name":"NNJグリーン","brand":"アロメ","main":"アクション強化"},
+{"key":"shoes-1022","name":"ザ・ベース ルーキー","brand":"バラズシ","main":"ヒト移動速度アップ"},
+{"key":"shoes-1023","name":"クラム600 カンロ","brand":"タタキケンサキ","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-1024","name":"ザ・ベース ボス","brand":"バラズシ","main":"対物攻撃力アップ"},
+{"key":"shoes-1025","name":"クラム600 コハク","brand":"タタキケンサキ","main":"復活時間短縮"},
+{"key":"shoes-1026","name":"サイクルシューズ エナジー","brand":"アイロニック","main":"サブ性能アップ"},
+{"key":"shoes-1027","name":"サイクルシューズ ソーダ","brand":"アイロニック","main":"復活時間短縮"},
+{"key":"shoes-7000","name":"スリッポン ブルー","brand":"クラーゲス","main":"サブ性能アップ"},
+{"key":"shoes-7001","name":"スリッポン レッド","brand":"クラーゲス","main":"スーパージャンプ時間短縮"},
+{"key":"shoes-7002","name":"スリッポン チドリ","brand":"クラーゲス","main":"サブ影響軽減"},
+{"key":"shoes-7003","name":"スリッポン ポルカ","brand":"クラーゲス","main":"受け身術"},
+{"key":"shoes-7004","name":"チゴフグスリッポン","brand":"エゾッコリー","main":"復活時間短縮"},
+{"key":"shoes-28000","name":"AGE262","brand":"バトロイカ","main":"アクション強化"},
+{"key":"shoes-28001","name":"ジャッジメントフット","brand":"バトロイカ","main":"インク効率アップ（メイン）"},
+{"key":"shoes-5000","name":"トレッキングライト","brand":"シグレニ","main":"インク回復力アップ"},
+{"key":"shoes-5001","name":"トレッキングカスタム","brand":"シグレニ","main":"スペシャル性能アップ"},
+{"key":"shoes-5002","name":"トレッキングプロ","brand":"シグレニ","main":"相手インク影響軽減"}
+]
+}
+};
+</script>
+<script>
+/* ---- core.js ---- */
+/* スプラノート：画面に依存しない処理（保存・検索・絞り込み・入力検査・ギアパワーの集計）。
+ * ブラウザでは window.SplaNoteCore、node では require("./core.js") で使う。
+ * 保存先はブラウザの localStorage だけ。サーバーへは何も送らない。 */
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module && module.exports) module.exports = api;
+  else root.SplaNoteCore = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  // 保存の形の版（中身の version）。キー名の「.v1」は置き場の名前で、版とは別。
+  // メモは v2（ルール・ギアパワー構成を追加）。v1 のメモはそのまま読め、次に書くときに v2 で書く。
+  // 自分より新しい版のデータには書き込まない（古い画面が新しいデータを消さないため。試作の v1 画面もこれで止まる）
+  const VERSIONS = Object.freeze({ notes: 2, requests: 1, draft: 2 });
+  const OLDEST_READABLE = Object.freeze({ notes: 1, requests: 1, draft: 1 });
+  const KEYS = Object.freeze({
+    notes: "splaNote.notes.v1",
+    requests: "splaNote.requests.v1",
+    draft: "splaNote.draft.v1",
+  });
+  const LIMITS = Object.freeze({ memo: 2000, request: 1000, notes: 2000, requests: 500, name: 80 });
+  // メモが紐づく対象。ルールは「指定なし＝全ルール共通」。ギアは種類（アタマ/フク/クツ）ごとに1つ
+  const SLOTS = Object.freeze(["rule", "weapon", "stage", "head", "clothing", "shoes"]);
+  const SLOT_LABELS = Object.freeze({ rule: "ルール", weapon: "ブキ", stage: "ステージ", head: "アタマ", clothing: "フク", shoes: "クツ" });
+  // 「関係するメモだけ」の判定に使う対象（ギアは使わない）
+  const RELATED_SLOTS = Object.freeze(["rule", "weapon", "stage"]);
+  // ギアパワー構成：種類ごとにメイン1つ＋サブ3つ（スプラ3の決まり。作戦ボードの abilities.ts の MAX_SUB_POWERS と同じ）
+  const GEAR_SLOTS = Object.freeze(["head", "clothing", "shoes"]);
+  const MAX_SUBS = 3;
+
+  // ブキ種別ごとの自作アイコン（icons/ 配下の SVG。公式アート・公式アイコンの複製ではない）。
+  // 種別を増やすときは、ここ・icons/ の SVG・tests/check_static.py の EXPECTED_TYPES をそろえる
+  const ICON_DIR = "icons/";
+  const WEAPON_TYPE_ICONS = Object.freeze({
+    "シューター": "shooter",
+    "ブラスター": "blaster",
+    "ローラー": "roller",
+    "フデ": "fude",
+    "チャージャー": "charger",
+    "スロッシャー": "slosher",
+    "スピナー": "spinner",
+    "マニューバー": "maneuver",
+    "シェルター": "shelter",
+    "ストリンガー": "stringer",
+    "ワイパー": "wiper",
+  });
+  const OTHER_TYPE_ICON = "other"; // 一覧にない種別（data.js の「その他」など）
+  const ALL_TYPES_ICON = Object.freeze({ src: ICON_DIR + "all.svg", label: "すべて" }); // 種別の絞り込み「すべて」
+
+  const charCount = (s) => Array.from(String(s)).length; // コードポイントで数える（絵文字は1字）
+  const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  const str = (v) => (typeof v === "string" ? v : "");
+  const validDate = (s) => typeof s === "string" && s !== "" && !Number.isNaN(Date.parse(s));
+  const timeOf = (s) => (validDate(s) ? Date.parse(s) : 0);
+  const shortName = (s) => typeof s === "string" && charCount(s) <= LIMITS.name;
+
+  // 全角半角・大文字小文字・ひらがなカタカナ・空白の違いを無視（本番ボード lib/gear/master.ts と同じ考え方）
+  function normalize(s) {
+    return String(s)
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/\s+/g, "")
+      .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+  }
+
+  function matchesQuery(name, query) {
+    const q = normalize(query || "");
+    return q === "" || normalize(name).includes(q);
+  }
+
+  function makeId() {
+    const c = typeof crypto !== "undefined" ? crypto : null;
+    if (c && typeof c.randomUUID === "function") {
+      try {
+        return c.randomUUID();
+      } catch (e) {
+        /* 安全でない接続などで使えない場合は下へ */
+      }
+    }
+    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  // ---------- ギアパワー構成 ----------
+  function emptySlotPowers() {
+    const subs = [];
+    for (let i = 0; i < MAX_SUBS; i++) subs.push("");
+    return { main: "", subs: subs };
+  }
+
+  function emptyPowers() {
+    const p = {};
+    for (const g of GEAR_SLOTS) p[g] = emptySlotPowers();
+    return p;
+  }
+
+  /**
+   * ギアパワー構成を決まった形 {head:{main, subs:[3つ]}, clothing, shoes} にする。
+   * strict（保存済みのメモ）：形が違えば null（そのメモは壊れている扱い）。無い（v1 のメモ）なら空の構成。
+   * strict でない（選択・書きかけ）：読めない部位だけ空に戻す。
+   * 名前が一覧にあるか（メインに付けられるか等）はここでは見ない（画面で「一覧にない名前」と出す）
+   */
+  function cleanPowers(v, strict) {
+    const out = emptyPowers();
+    if (v === undefined || v === null) return out;
+    if (!isPlainObject(v)) return strict ? null : out;
+    for (const g of GEAR_SLOTS) {
+      const slot = v[g];
+      if (slot === undefined || slot === null) continue;
+      const main = isPlainObject(slot) && slot.main !== undefined ? slot.main : "";
+      const subs = isPlainObject(slot) && slot.subs !== undefined ? slot.subs : [];
+      const ok = isPlainObject(slot) && shortName(main) && Array.isArray(subs) && subs.length <= MAX_SUBS && subs.every(shortName);
+      if (!ok) {
+        if (strict) return null;
+        continue;
+      }
+      out[g].main = main;
+      for (let i = 0; i < subs.length; i++) out[g].subs[i] = subs[i];
+    }
+    return out;
+  }
+
+  const slotHasPowers = (slot) => !!slot && (!!slot.main || (Array.isArray(slot.subs) && slot.subs.some((s) => !!s)));
+
+  function hasPowers(powers) {
+    const p = cleanPowers(powers, false);
+    return GEAR_SLOTS.some((g) => slotHasPowers(p[g]));
+  }
+
+  /** 部位ごとの構成の文 [{key, label, text}]（構成のある部位だけ）。例「スタートダッシュ ／ インク効率アップ（メイン）・—・—」 */
+  function describePowers(powers) {
+    const p = cleanPowers(powers, false);
+    return GEAR_SLOTS.filter((g) => slotHasPowers(p[g])).map((g) => {
+      const s = p[g];
+      const subs = s.subs.some((x) => !!x) ? " ／ " + s.subs.map((x) => x || "—").join("・") : "";
+      return { key: g, label: SLOT_LABELS[g], text: (s.main || "メイン未選択") + subs };
+    });
+  }
+
+  /**
+   * 構成全体の合計 [{name, main, sub}]。メインは1つ10、サブは1つ3として多い順（ゲーム内の効果量の目安と同じ重み）、
+   * 同じなら出てきた順（アタマ→フク→クツ、メイン→サブ）
+   */
+  function powerTotals(powers) {
+    const p = cleanPowers(powers, false);
+    const byName = new Map();
+    const add = (name, isMain) => {
+      if (!name) return;
+      if (!byName.has(name)) byName.set(name, { name: name, main: 0, sub: 0, order: byName.size });
+      byName.get(name)[isMain ? "main" : "sub"] += 1;
+    };
+    for (const g of GEAR_SLOTS) {
+      add(p[g].main, true);
+      for (const s of p[g].subs) add(s, false);
+    }
+    return Array.from(byName.values())
+      .sort((a, b) => b.main * 10 + b.sub * 3 - (a.main * 10 + a.sub * 3) || a.order - b.order)
+      .map((x) => ({ name: x.name, main: x.main, sub: x.sub }));
+  }
+
+  /** 合計を1行に。数はプレイヤーの間でよく使う「メイン.サブ」の個数表記（例「インク効率アップ（メイン） 1.2」）。無ければ "" */
+  function powerTotalsText(powers) {
+    return powerTotals(powers)
+      .map((t) => t.name + " " + t.main + "." + t.sub)
+      .join("・");
+  }
+
+  // ---------- 選択・メモ・要望の形 ----------
+  function emptySelection() {
+    return { rule: "", weapon: "", stage: "", head: "", clothing: "", shoes: "", powers: emptyPowers() };
+  }
+
+  // 文字列以外・長すぎる値は「指定なし」に戻す
+  function cleanSelection(v) {
+    const out = emptySelection();
+    if (!isPlainObject(v)) return out;
+    for (const k of SLOTS) {
+      const s = str(v[k]);
+      out[k] = charCount(s) <= LIMITS.name ? s : "";
+    }
+    out.powers = cleanPowers(v.powers, false);
+    return out;
+  }
+
+  // v1 のメモ（rule・powers なし）は「全ルール共通・構成なし」として読む
+  function cleanNote(v) {
+    if (!isPlainObject(v)) return null;
+    const id = str(v.id);
+    const text = str(v.text);
+    if (!id || !text.trim() || charCount(text) > LIMITS.memo || !validDate(v.createdAt)) return null;
+    const note = { id: id };
+    for (const k of SLOTS) {
+      const s = str(v[k]);
+      if (charCount(s) > LIMITS.name) return null;
+      note[k] = s;
+    }
+    const powers = cleanPowers(v.powers, true);
+    if (!powers) return null;
+    note.powers = powers;
+    note.text = text;
+    note.createdAt = v.createdAt;
+    note.updatedAt = validDate(v.updatedAt) ? v.updatedAt : v.createdAt;
+    return note;
+  }
+
+  function cleanRequest(v) {
+    if (!isPlainObject(v)) return null;
+    const id = str(v.id);
+    const text = str(v.text);
+    if (!id || !text.trim() || charCount(text) > LIMITS.request || !validDate(v.createdAt)) return null;
+    return { id: id, text: text, createdAt: v.createdAt };
+  }
+
+  /** 選んだルール・ブキ・ステージに関係するメモか。メモ側が「指定なし」の項目は、どれを選んでいても関係ありとみなす */
+  function isRelated(note, sel) {
+    for (const k of RELATED_SLOTS) {
+      if (sel[k] && note[k] && note[k] !== sel[k]) return false;
+    }
+    return true;
+  }
+
+  function sortNewestFirst(list) {
+    return list
+      .slice()
+      .sort((a, b) => timeOf(b.updatedAt || b.createdAt) - timeOf(a.updatedAt || a.createdAt) || timeOf(b.createdAt) - timeOf(a.createdAt));
+  }
+
+  /** 指定のある項目だけ [{key,label,value}] にする（表示用） */
+  function describe(sel) {
+    return SLOTS.filter((k) => sel[k]).map((k) => ({ key: k, label: SLOT_LABELS[k], value: sel[k] }));
+  }
+
+  /** ステージのマップ画像 {stage, rule, path}。「ステージ＋ルール」→「ステージ」の順に探す（作戦ボードと同じ順）。無ければ null */
+  function findMap(maps, stage, rule) {
+    if (!stage || !Array.isArray(maps)) return null;
+    const hit = (r) => maps.find((m) => isPlainObject(m) && m.stage === stage && str(m.rule) === r && !!str(m.path)) || null;
+    return (rule ? hit(rule) : null) || hit("");
+  }
+
+  /** ブキ種別のアイコン {src, label}。label は代替テキストに使う（種別名）。一覧にない種別は「？」のアイコン */
+  function weaponTypeIcon(type) {
+    const t = str(type);
+    const known = Object.prototype.hasOwnProperty.call(WEAPON_TYPE_ICONS, t);
+    return { src: ICON_DIR + (known ? WEAPON_TYPE_ICONS[t] : OTHER_TYPE_ICON) + ".svg", label: t || "種別不明" };
+  }
+
+  const pad = (n) => String(n).padStart(2, "0");
+  /** 端末の時刻で「YYYY-MM-DD HH:mm」。読めない日時は空文字 */
+  function formatDate(iso) {
+    if (!validDate(iso)) return "";
+    const d = new Date(Date.parse(iso));
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  /** 要望をまとめた文章（コピー用）。古い順 */
+  function requestsAsText(requests) {
+    const list = requests.slice().sort((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt));
+    const lines = ["スプラノートへの要望（" + list.length + "件）"];
+    for (const r of list) {
+      const body = r.text.trim().split(/\r?\n/).join("\n  ");
+      lines.push("- " + formatDate(r.createdAt) + " " + body);
+    }
+    return lines.join("\n");
+  }
+
+  function memoryStorage() {
+    const m = new Map();
+    return {
+      getItem: (k) => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => {
+        m.set(k, String(v));
+      },
+      removeItem: (k) => {
+        m.delete(k);
+      },
+    };
+  }
+
+  /** localStorage が使えるか実際に書いて確かめる。使えなければ null */
+  function openStorage(getStorage) {
+    try {
+      const s = getStorage();
+      if (!s) return null;
+      const probe = "splaNote.__probe__";
+      s.setItem(probe, "1");
+      s.removeItem(probe);
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  const readableVersion = (v, kind) => Number.isInteger(v) && v >= OLDEST_READABLE[kind] && v <= VERSIONS[kind];
+
+  /**
+   * 保存の窓口。読むたびに保存領域から読み直すので、別のタブで変えた内容もそのまま反映される。
+   * 書き込みは「読み直す → 変える → 書く」の順で、他のタブの追加を消さないようにしている。
+   * storage が null のときはメモリに置く（再読込で消える）。
+   */
+  function createStore(storage, options) {
+    const opts = options || {};
+    const now = opts.now || (() => new Date());
+    const newId = opts.makeId || makeId;
+    const persistent = !!storage;
+    const st = storage || memoryStorage();
+    const problems = []; // 画面に出す注意
+    const locked = {}; // キー → 書き込みを止めている理由
+    const LISTS = {
+      notes: { key: KEYS.notes, clean: cleanNote, label: "メモ", version: VERSIONS.notes },
+      requests: { key: KEYS.requests, clean: cleanRequest, label: "要望", version: VERSIONS.requests },
+    };
+
+    function warn(msg) {
+      if (problems.indexOf(msg) < 0) problems.push(msg);
+    }
+    function lock(key, msg) {
+      locked[key] = msg;
+      warn(msg);
+    }
+    const stamp = () => now().toISOString();
+
+    // 元の文字列を別キーへ退避してから、読めた分だけで書き直す。退避できなければ書き込みを止める
+    function quarantine(list, raw, good, why) {
+      const backupKey = list.key + ".broken." + stamp();
+      try {
+        st.setItem(backupKey, raw);
+      } catch (e) {
+        lock(list.key, why + "、元データを退避できませんでした。データを守るため" + list.label + "の保存を止めています");
+        return good;
+      }
+      try {
+        st.setItem(list.key, JSON.stringify({ version: list.version, items: good }));
+      } catch (e) {
+        lock(list.key, why + "、直した内容を保存できませんでした。" + list.label + "の保存を止めています（元データは「" + backupKey + "」）");
+        return good;
+      }
+      warn(why + "、元データを「" + backupKey + "」に退避しました（読めた" + good.length + "件はそのまま使えます）");
+      return good;
+    }
+
+    function readList(kind) {
+      const list = LISTS[kind];
+      let raw;
+      try {
+        raw = st.getItem(list.key);
+      } catch (e) {
+        lock(list.key, "ブラウザの保存領域を読めないため、" + list.label + "を保存できません");
+        return [];
+      }
+      if (raw === null || raw === undefined) return [];
+      let parsed;
+      let parsedOk = false;
+      try {
+        parsed = JSON.parse(raw);
+        parsedOk = true;
+      } catch (e) {
+        /* 下で壊れている扱い */
+      }
+      if (parsedOk && isPlainObject(parsed) && typeof parsed.version === "number" && parsed.version > list.version) {
+        lock(list.key, list.label + "が新しい形式で保存されているため、この画面では" + list.label + "の保存を止めています（表示だけします）");
+        return Array.isArray(parsed.items) ? parsed.items.map(list.clean).filter(Boolean) : [];
+      }
+      const items =
+        parsedOk && isPlainObject(parsed) && readableVersion(parsed.version, kind) && Array.isArray(parsed.items) ? parsed.items : null;
+      if (items === null) {
+        return locked[list.key] ? [] : quarantine(list, raw, [], list.label + "の保存データが読めなかったため");
+      }
+      const seen = new Set();
+      const good = [];
+      for (const it of items) {
+        const c = list.clean(it);
+        if (c && !seen.has(c.id)) {
+          seen.add(c.id);
+          good.push(c);
+        }
+      }
+      if (good.length !== items.length && !locked[list.key]) {
+        return quarantine(list, raw, good, list.label + "のうち" + (items.length - good.length) + "件が壊れていたため");
+      }
+      return good;
+    }
+
+    function writeList(kind, items) {
+      const list = LISTS[kind];
+      if (locked[list.key]) return { ok: false, error: locked[list.key] };
+      try {
+        st.setItem(list.key, JSON.stringify({ version: list.version, items: items }));
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, error: list.label + "を保存できませんでした（ブラウザの保存容量が足りない可能性があります）。入力はそのまま残しています" };
+      }
+    }
+
+    const notes = () => readList("notes");
+    const requests = () => readList("requests");
+
+    function checkText(text, limit, what) {
+      const t = str(text).trim();
+      if (!t) return { ok: false, error: what + "を入力してください" };
+      const n = charCount(t);
+      if (n > limit) return { ok: false, error: what + "は" + limit + "字までです（いま" + n + "字）" };
+      return { ok: true, text: t };
+    }
+
+    function addNote(selection, text) {
+      const c = checkText(text, LIMITS.memo, "メモ");
+      if (!c.ok) return c;
+      const list = notes();
+      if (list.length >= LIMITS.notes) return { ok: false, error: "メモは" + LIMITS.notes + "件までです。不要なメモを削除してください" };
+      const t = stamp();
+      const item = Object.assign({ id: newId() }, cleanSelection(selection), { text: c.text, createdAt: t, updatedAt: t });
+      const w = writeList("notes", list.concat([item]));
+      return w.ok ? { ok: true, item: item } : w;
+    }
+
+    function updateNote(id, selection, text) {
+      const c = checkText(text, LIMITS.memo, "メモ");
+      if (!c.ok) return c;
+      const list = notes();
+      const i = list.findIndex((n) => n.id === id);
+      if (i < 0) return { ok: false, error: "編集中のメモが見つかりません（別の画面で削除された可能性があります）" };
+      const item = Object.assign({}, list[i], cleanSelection(selection), { text: c.text, updatedAt: stamp() });
+      const next = list.slice();
+      next[i] = item;
+      const w = writeList("notes", next);
+      return w.ok ? { ok: true, item: item } : w;
+    }
+
+    function deleteNote(id) {
+      const list = notes();
+      const next = list.filter((n) => n.id !== id);
+      if (next.length === list.length) return { ok: true, removed: false }; // もう無い（別のタブで削除済み）
+      const w = writeList("notes", next);
+      return w.ok ? { ok: true, removed: true } : w;
+    }
+
+    function addRequest(text) {
+      const c = checkText(text, LIMITS.request, "要望");
+      if (!c.ok) return c;
+      const list = requests();
+      if (list.length >= LIMITS.requests) return { ok: false, error: "要望は" + LIMITS.requests + "件までです。不要な要望を削除してください" };
+      const item = { id: newId(), text: c.text, createdAt: stamp() };
+      const w = writeList("requests", list.concat([item]));
+      return w.ok ? { ok: true, item: item } : w;
+    }
+
+    function deleteRequest(id) {
+      const list = requests();
+      const next = list.filter((r) => r.id !== id);
+      if (next.length === list.length) return { ok: true, removed: false };
+      const w = writeList("requests", next);
+      return w.ok ? { ok: true, removed: true } : w;
+    }
+
+    // 書きかけ（選択・本文・編集中のメモ・絞り込み）。壊れていたら捨てて初期値にする。v1 の書きかけも読める
+    function loadDraft() {
+      const fallback = { selection: emptySelection(), text: "", editingId: "", onlyRelated: true };
+      try {
+        const d = JSON.parse(st.getItem(KEYS.draft));
+        if (!isPlainObject(d) || !readableVersion(d.version, "draft")) return fallback;
+        return {
+          selection: cleanSelection(d.selection),
+          text: str(d.text),
+          editingId: str(d.editingId),
+          onlyRelated: d.onlyRelated !== false,
+        };
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveDraft(d) {
+      try {
+        st.setItem(
+          KEYS.draft,
+          JSON.stringify({
+            version: VERSIONS.draft,
+            selection: cleanSelection(d.selection),
+            text: str(d.text),
+            editingId: str(d.editingId),
+            onlyRelated: d.onlyRelated !== false,
+          }),
+        );
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    return {
+      persistent: persistent,
+      problems: problems,
+      isLocked: (key) => !!locked[key],
+      notes: notes,
+      requests: requests,
+      addNote: addNote,
+      updateNote: updateNote,
+      deleteNote: deleteNote,
+      addRequest: addRequest,
+      deleteRequest: deleteRequest,
+      loadDraft: loadDraft,
+      saveDraft: saveDraft,
+    };
+  }
+
+  return {
+    VERSIONS: VERSIONS,
+    KEYS: KEYS,
+    LIMITS: LIMITS,
+    SLOTS: SLOTS,
+    SLOT_LABELS: SLOT_LABELS,
+    RELATED_SLOTS: RELATED_SLOTS,
+    GEAR_SLOTS: GEAR_SLOTS,
+    MAX_SUBS: MAX_SUBS,
+    WEAPON_TYPE_ICONS: WEAPON_TYPE_ICONS,
+    ALL_TYPES_ICON: ALL_TYPES_ICON,
+    weaponTypeIcon: weaponTypeIcon,
+    charCount: charCount,
+    normalize: normalize,
+    matchesQuery: matchesQuery,
+    makeId: makeId,
+    emptyPowers: emptyPowers,
+    cleanPowers: cleanPowers,
+    slotHasPowers: slotHasPowers,
+    hasPowers: hasPowers,
+    describePowers: describePowers,
+    powerTotals: powerTotals,
+    powerTotalsText: powerTotalsText,
+    emptySelection: emptySelection,
+    cleanSelection: cleanSelection,
+    cleanNote: cleanNote,
+    cleanRequest: cleanRequest,
+    isRelated: isRelated,
+    sortNewestFirst: sortNewestFirst,
+    describe: describe,
+    findMap: findMap,
+    formatDate: formatDate,
+    requestsAsText: requestsAsText,
+    memoryStorage: memoryStorage,
+    openStorage: openStorage,
+    createStore: createStore,
+  };
+});
+</script>
+<script>
+/* ---- assets ---- */
+// 1ファイル版の同梱画像（相対パス → data: URL）。app.js の assetSrc() が使う
+window.SPLA_NOTE_ASSETS = {
+"icons/all.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOBmeOBueOBpjwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC56iu5Yil44Gu57We44KK6L6844G/44CM44GZ44G544Gm44CN77yINOOBpOOBruWbm+inku+8ieOAguWFrOW8j+OCouODvOODiOODu+WFrOW8j+OCouOCpOOCs+ODs+OBruikh+ijveOBp+OBr+OBquOBhCAtLT4KPHJlY3QgY2xhc3M9ImJnIiB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHJ4PSI4IiBmaWxsPSIjMUYyMzMwIi8+CjxnIGZpbGw9IiNmZmYiPgo8cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiLz4KPHJlY3QgeD0iMTcuNSIgeT0iNyIgd2lkdGg9IjcuNSIgaGVpZ2h0PSI3LjUiIHJ4PSIyIi8+CjxyZWN0IHg9IjciIHk9IjE3LjUiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41IiByeD0iMiIvPgo8cmVjdCB4PSIxNy41IiB5PSIxNy41IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiLz4KPC9nPgo8L3N2Zz4K",
+"icons/blaster.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODluODqeOCueOCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OW44Op44K544K/44O844CN77ya5Y+j44Gu5bqD44GE55+t44GE562S77yL44Gv44GY44GR44KL5by+77yI54iG55m677yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNDNjI4MjgiLz4KPGcgZmlsbD0iI2ZmZiI+CjxnIHRyYW5zZm9ybT0icm90YXRlKC00MCAxMCAyMSkiPgo8cmVjdCB4PSIyLjUiIHk9IjE3LjUiIHdpZHRoPSIxMSIgaGVpZ2h0PSI3IiByeD0iMi41Ii8+CjxwYXRoIGQ9Ik0xMi41IDE4LjYgTDE4IDE2IFYyNiBMMTIuNSAyMy40IFoiLz4KPHBhdGggZD0iTTQuNSAyMyBIOS41IEw4LjQgMjkgSDQgWiIvPgo8L2c+Cjxwb2x5Z29uIHBvaW50cz0iMjEuNSwyLjUgMjIuOSw3LjIgMjUuOSw2LjEgMjQuOCw5LjEgMjguOSwxMC41IDI0LjgsMTEuOSAyNS42LDE0LjYgMjIuOSwxMy44IDIxLjUsMTguNSAyMC4xLDEzLjggMTcuMCwxNS4wIDE4LjIsMTEuOSAxNC4zLDEwLjUgMTguMiw5LjEgMTcuNSw2LjUgMjAuMSw3LjIiLz4KPC9nPgo8L3N2Zz4K",
+"icons/charger.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODgeODo+ODvOOCuOODo+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OB44Oj44O844K444Oj44O844CN77ya44K544Kz44O844OX5LuY44GN44Gu6ZW344GE6YqD6Lqr44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMwMDY5NUMiLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik0zLjUgMTUuNSBIMTAgVjIxIEw0LjggMjMgUTMuNSAyMy4zIDMuNSAyMiBaIi8+CjxyZWN0IHg9IjkiIHk9IjE1IiB3aWR0aD0iOSIgaGVpZ2h0PSI1IiByeD0iMSIvPgo8cmVjdCB4PSIxNyIgeT0iMTYuMiIgd2lkdGg9IjExLjUiIGhlaWdodD0iMi42IiByeD0iMS4zIi8+CjxyZWN0IHg9IjEwIiB5PSI5LjUiIHdpZHRoPSIxMCIgaGVpZ2h0PSIzLjYiIHJ4PSIxLjgiLz4KPHJlY3QgeD0iMTIiIHk9IjEyLjUiIHdpZHRoPSIxLjgiIGhlaWdodD0iMyIvPgo8cmVjdCB4PSIxNiIgeT0iMTIuNSIgd2lkdGg9IjEuOCIgaGVpZ2h0PSIzIi8+CjxwYXRoIGQ9Ik0xMSAxOS41IEgxNC41IEwxMy40IDI1IEgxMC40IFoiLz4KPC9nPgo8L3N2Zz4K",
+"icons/fude.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODleODhzwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OV44OH44CN77ya57W1562G77yI5p+E77yL6YeR5YW377yL44Go44GM44Gj44Gf5q+b5YWI77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM2QTFCOUEiLz4KPGcgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgMTYgMTYpIj4KPHJlY3QgeD0iMTQuMiIgeT0iMS41IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjExLjUiIHJ4PSIxLjgiLz4KPHJlY3QgeD0iMTIuNiIgeT0iMTMuNiIgd2lkdGg9IjYuOCIgaGVpZ2h0PSI0IiByeD0iMSIvPgo8cGF0aCBkPSJNMTIuNiAxOC4zIEgxOS40IEMxOS40IDIzIDE3LjggMjYuNSAxNiAyOS41IEMxNC4yIDI2LjUgMTIuNiAyMyAxMi42IDE4LjMgWiIvPgo8L2c+Cjwvc3ZnPgo=",
+"icons/maneuver.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODnuODi+ODpeODvOODkOODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44Oe44OL44Ol44O844OQ44O844CN77ya5bem5Y+z44Gu5omL44GrMeS4geOBmuOBpOaMgeOBoeOAgeWkluOBuOWQkeOBkeOBnzLkuIHjga7lsI/lnovpioPjga7lvaLjgYvjgonkvZzmiJDjgILlhazlvI/jgqLjg7zjg4jjg7vlhazlvI/jgqLjgqTjgrPjg7Pjga7opIfoo73jgafjga/jgarjgYQgLS0+CjxyZWN0IGNsYXNzPSJiZyIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzI4MzU5MyIvPgo8ZyBmaWxsPSIjZmZmIj4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTcuNSAxMikgcm90YXRlKC0xNCkiPgo8cmVjdCB3aWR0aD0iMTAiIGhlaWdodD0iNC42IiByeD0iMiIvPgo8cmVjdCB4PSI5LjIiIHk9IjEiIHdpZHRoPSIyLjYiIGhlaWdodD0iMi42IiByeD0iMC44Ii8+CjxwYXRoIGQ9Ik0xLjQgMy42IEg1LjggTDQuNiAxMC42IEgwLjYgWiIvPgo8L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0LjUgMTIpIHNjYWxlKC0xIDEpIHJvdGF0ZSgtMTQpIj4KPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjQuNiIgcng9IjIiLz4KPHJlY3QgeD0iOS4yIiB5PSIxIiB3aWR0aD0iMi42IiBoZWlnaHQ9IjIuNiIgcng9IjAuOCIvPgo8cGF0aCBkPSJNMS40IDMuNiBINS44IEw0LjYgMTAuNiBIMC42IFoiLz4KPC9nPgo8L2c+Cjwvc3ZnPgo=",
+"icons/other.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOBneOBruS7ljwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC56iu5Yil44KS5rG644KB44KJ44KM44Gq44GL44Gj44Gf44OW44Kt55So77yI77yf44Oe44O844Kv77yJ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM2MTYxNjEiLz4KPHBhdGggZD0iTTExLjUgMTIgQTQuNSA0LjUgMCAxIDEgMTguNSAxNS43IEMxNyAxNi43IDE2IDE3LjYgMTYgMTkuNSBWMjAuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjI1IiByPSIxLjkiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==",
+"icons/roller.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODreODvOODqeODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44Ot44O844Op44O844CN77ya44Oa44Oz44Kt5aGX44KK44Gu44Ot44O844Op44O877yI562S77yL5puy44GM44Gj44Gf5p+E77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMyRTdEMzIiLz4KPGcgZmlsbD0iI2ZmZiI+CjxyZWN0IHg9IjQuNSIgeT0iNSIgd2lkdGg9IjE5IiBoZWlnaHQ9IjguNSIgcng9IjIuNSIvPgo8cmVjdCB4PSIxMy41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iOSIgcng9IjIiLz4KPC9nPgo8cGF0aCBkPSJNMjMuNSA5LjIgSDI3IFYxNi41IEgxNiBWMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
+"icons/shelter.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCt+OCp+ODq+OCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K344Kn44Or44K/44O844CN77ya6ZaL44GE44Gf44GL44GV77yI55u+44Gr44KC44Gq44KL77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNBRDE0NTciLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik00IDE3IEExMiAxMiAwIDAgMSAyOCAxNyBBMyAzIDAgMCAwIDIyIDE3IEEzIDMgMCAwIDAgMTYgMTcgQTMgMyAwIDAgMCAxMCAxNyBBMyAzIDAgMCAwIDQgMTcgWiIvPgo8cmVjdCB4PSIxNS4yIiB5PSIyLjgiIHdpZHRoPSIxLjYiIGhlaWdodD0iMyIvPgo8cmVjdCB4PSIxNSIgeT0iMTYiIHdpZHRoPSIyIiBoZWlnaHQ9IjguNSIvPgo8L2c+CjxwYXRoIGQ9Ik0xNiAyNCBWMjUgQTIuNiAyLjYgMCAwIDEgMTAuOCAyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
+"icons/shooter.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCt+ODpeODvOOCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K344Ol44O844K/44O844CN77ya5rC06YmE56Cy77yI44K/44Oz44Kv5LuY44GN44Gu5pys5L2T77yL44GX44Ga44GP77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMxNTY1QzAiLz4KPGcgZmlsbD0iI2ZmZiI+CjxyZWN0IHg9IjguNSIgeT0iNi41IiB3aWR0aD0iOCIgaGVpZ2h0PSI1IiByeD0iMiIvPgo8cmVjdCB4PSI0LjUiIHk9IjExIiB3aWR0aD0iMTciIGhlaWdodD0iNyIgcng9IjIuNSIvPgo8cmVjdCB4PSIyMC41IiB5PSIxMi42IiB3aWR0aD0iNC41IiBoZWlnaHQ9IjMuOCIgcng9IjEiLz4KPHBhdGggZD0iTTcuNSAxNyBIMTMuNSBMMTIgMjUuNSBINiBaIi8+CjxjaXJjbGUgY3g9IjI4IiBjeT0iMTQuNSIgcj0iMS42Ii8+CjwvZz4KPC9zdmc+Cg==",
+"icons/slosher.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCueODreODg+OCt+ODo+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K544Ot44OD44K344Oj44O844CN77ya5YK+44GR44Gf44OQ44Kx44OE44Go6aOb44Gz5Ye644GZ44GX44Ga44GP44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNFNjUxMDAiLz4KPGcgdHJhbnNmb3JtPSJyb3RhdGUoMjggMTQgMTkpIj4KPHBhdGggZD0iTTYgMTIgQzYgNC41IDIyIDQuNSAyMiAxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8ZyBmaWxsPSIjZmZmIj4KPHJlY3QgeD0iNC41IiB5PSIxMSIgd2lkdGg9IjE5IiBoZWlnaHQ9IjMuMiIgcng9IjEuNiIvPgo8cGF0aCBkPSJNNiAxNC44IEgyMiBMMjAuMyAyNS42IFEyMCAyNy41IDE4IDI3LjUgSDEwIFE4IDI3LjUgNy43IDI1LjYgWiIvPgo8L2c+CjwvZz4KPGcgZmlsbD0iI2ZmZiI+CjxjaXJjbGUgY3g9IjI1IiBjeT0iNyIgcj0iMi4yIi8+CjxjaXJjbGUgY3g9IjI4LjMiIGN5PSIxMS41IiByPSIxLjUiLz4KPGNpcmNsZSBjeD0iMjEuOCIgY3k9IjQuMyIgcj0iMS4zIi8+CjwvZz4KPC9zdmc+Cg==",
+"icons/spinner.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCueODlOODiuODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K544OU44OK44O844CN77ya5q2j6Z2i44GL44KJ6KaL44Gf5Zue44KL6YqD6Lqr44Gu5p2f77yI56m044Gu5Lim44KT44Gg6IO077yJ44Go5Zue6Lui44Gu55+i5Y2w44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM0RTM0MkUiLz4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iOC41IiBmaWxsPSIjZmZmIi8+CjxnIGZpbGw9IiM0RTM0MkUiPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjExLjQiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxOS45OCIgY3k9IjEzLjciIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxOS45OCIgY3k9IjE4LjMiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjIwLjYiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxMi4wMiIgY3k9IjE4LjMiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxMi4wMiIgY3k9IjEzLjciIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxLjIiLz4KPC9nPgo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik00LjcyIDExLjkgQTEyIDEyIDAgMCAxIDIwLjEgNC43MiIvPgo8cGF0aCBkPSJNMjcuMjggMjAuMSBBMTIgMTIgMCAwIDEgMTEuOSAyNy4yOCIvPgo8L2c+CjxnIGZpbGw9IiNmZmYiPgo8cG9seWdvbiBwb2ludHM9IjIyLjczLDUuNjggMjAuNzgsMi44NCAxOS40Miw2LjYiLz4KPHBvbHlnb24gcG9pbnRzPSI5LjI3LDI2LjMyIDExLjIyLDI5LjE2IDEyLjU4LDI1LjQiLz4KPC9nPgo8L3N2Zz4K",
+"icons/stringer.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCueODiOODquODs+OCrOODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K544OI44Oq44Oz44Ks44O844CN77ya5byT44Go55+i44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM4Mjc3MTciLz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgo8cGF0aCBkPSJNMTIgNCBRMjUgMTYgMTIgMjgiIHN0cm9rZS13aWR0aD0iMi42Ii8+CjxwYXRoIGQ9Ik0xMiA0IEw2LjUgMTYgTDEyIDI4IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8cGF0aCBkPSJNNiAxNiBIMjQiIHN0cm9rZS13aWR0aD0iMiIvPgo8cGF0aCBkPSJNNCAxMy41IEw3IDE2IEw0IDE4LjUiIHN0cm9rZS13aWR0aD0iMS42Ii8+CjwvZz4KPHBvbHlnb24gcG9pbnRzPSIyOSwxNiAyMy41LDEyLjYgMjMuNSwxOS40IiBmaWxsPSIjZmZmIi8+Cjwvc3ZnPgo=",
+"icons/wiper.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODr+OCpOODkeODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44Ov44Kk44OR44O844CN77ya5YiA77yI44Gk44Gw77yL44G+44Gj44GZ44GQ44Gq5YiD77yJ44Go44CB44G144KK5oqc44GE44Gf6LuM6Leh77yI5LiJ5pel5pyI5b2i77yJ44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM0NTVBNjQiLz4KPGcgZmlsbD0iI2ZmZiI+CjxnIHRyYW5zZm9ybT0icm90YXRlKC00NSAxNiAxNikiPgo8cGF0aCBkPSJNMTIuNSAxNC40IEgyNi41IEwyOS41IDE2IEwyNi41IDE3LjYgSDEyLjUgWiIvPgo8cmVjdCB4PSIxMC4yIiB5PSIxMSIgd2lkdGg9IjIuNCIgaGVpZ2h0PSIxMCIgcng9IjEuMiIvPgo8cmVjdCB4PSIzIiB5PSIxNC41IiB3aWR0aD0iNy42IiBoZWlnaHQ9IjMiIHJ4PSIxLjUiLz4KPC9nPgo8cGF0aCBkPSJNNCAyMCBBMTIgMTIgMCAwIDEgMjAgNCBBMTYgMTYgMCAwIDAgNCAyMCBaIi8+CjwvZz4KPC9zdmc+Cg=="
+};
+</script>
+<script>
+/* ---- app.js ---- */
+/* スプラノート：画面の組み立てと操作。
+ * データは data.js（自動生成）、保存・検索の処理は core.js。外部への送信は一切しない。
+ * 利用者の入力は必ず textContent / value で入れる（innerHTML は使わない）。 */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const DATA = window.SPLA_NOTE_DATA;
+  const core = window.SplaNoteCore;
+
+  if (!DATA || !core) {
+    const w = $("warn");
+    if (w) {
+      w.textContent = "data.js または core.js を読み込めませんでした。index.html と同じフォルダに置いて開いてください。";
+      w.hidden = false;
+    }
+    return;
+  }
+
+  // 1ファイル版では icons/・マップ画像を data: URL で同梱している（build_single.py が SPLA_NOTE_ASSETS を入れる）。
+  // 複数ファイル版には無いので、相対パスのまま使う
+  const ASSETS = window.SPLA_NOTE_ASSETS || null;
+  const assetSrc = (p) => (ASSETS && Object.prototype.hasOwnProperty.call(ASSETS, p) ? ASSETS[p] : p);
+
+  const store = core.createStore(core.openStorage(() => window.localStorage));
+  const GEAR_CATS = DATA.gearCategories; // [{key:"head",label:"アタマ"}, ...]
+  const ABIL = DATA.abilities; // {common:[...], exclusive:{head:[...],...}, maxSubs}
+  const RULES = DATA.rules; // [{name:"ナワバリバトル", label:"ナワバリ", salmon:false}, ...]
+  const ruleByName = new Map(RULES.map((r) => [r.name, r]));
+  const typeOfWeapon = new Map(DATA.weapons.map((w) => [w.name, w.type])); // ブキ名 → 種別
+  const stageNames = new Set(DATA.stages.concat(DATA.salmonStages));
+  const gearByName = {};
+  for (const c of GEAR_CATS) gearByName[c.key] = new Map(DATA.gear[c.key].map((g) => [g.name, g]));
+
+  const isSalmon = (rule) => ruleByName.has(rule) && ruleByName.get(rule).salmon === true;
+  const ruleLabel = (rule) => (ruleByName.has(rule) ? ruleByName.get(rule).label : rule);
+  // チップ・まとめに出す値（ルールはタイルと同じ短い名前）
+  const shownValue = (p) => (p.key === "rule" ? ruleLabel(p.value) : p.value);
+
+  const draft = store.loadDraft();
+  const state = {
+    sel: draft.selection,
+    editingId: draft.editingId,
+    onlyRelated: draft.onlyRelated,
+    weaponType: "", // 種別の絞り込み（"" = すべて）
+    weaponQuery: "",
+    gearQuery: { head: "", clothing: "", shoes: "" },
+  };
+
+  // ---------- 小物 ----------
+  function el(tag, attrs, children) {
+    const e = document.createElement(tag);
+    if (attrs) {
+      for (const k of Object.keys(attrs)) {
+        const v = attrs[k];
+        if (k === "text") e.textContent = v;
+        else if (k === "class") e.className = v;
+        else if (k === "value") e.value = v;
+        else e.setAttribute(k, v);
+      }
+    }
+    if (children) for (const c of children) if (c) e.appendChild(c);
+    return e;
+  }
+
+  function button(text, cls, onClick, label) {
+    const b = el("button", { type: "button", class: cls, text: text });
+    if (label) b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // アイコン画像（icons/ の自作SVG）。代替テキスト（alt）に種別名を必ず入れる
+  function iconImg(icon, cls) {
+    return el("img", { class: cls, src: assetSrc(icon.src), alt: icon.label });
+  }
+  const typeIcon = (type, cls) => iconImg(core.weaponTypeIcon(type), cls || "type-icon");
+
+  let toastTimer = 0;
+  function toast(msg, isError) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = isError ? "toast error" : "toast";
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.hidden = true;
+    }, isError ? 6000 : 2500);
+  }
+
+  function showError(id, msg) {
+    const e = $(id);
+    e.textContent = msg;
+    e.hidden = false;
+  }
+  function hideError(id) {
+    const e = $(id);
+    e.textContent = "";
+    e.hidden = true;
+  }
+
+  function persistDraft() {
+    store.saveDraft({ selection: state.sel, text: $("memoText").value, editingId: state.editingId, onlyRelated: state.onlyRelated });
+  }
+
+  // 選択肢を作り直す。今の選択が絞り込みで外れても、選択は消さずに先頭に残す
+  function fillSelect(select, placeholder, groups, current, outsideNote) {
+    const nodes = [el("option", { value: "", text: placeholder })];
+    const listed = new Set();
+    for (const g of groups) for (const v of g.items) listed.add(v);
+    if (current && !listed.has(current)) nodes.push(el("option", { value: current, text: current + "（" + outsideNote + "）" }));
+    for (const g of groups) {
+      const opts = g.items.map((v) => el("option", { value: v, text: v }));
+      if (g.label) nodes.push(el("optgroup", { label: g.label }, opts));
+      else for (const o of opts) nodes.push(o);
+    }
+    select.replaceChildren.apply(select, nodes);
+    select.value = current;
+  }
+
+  // ---------- ルール（タイル。メモをルールごとに分ける。中身はラジオボタン） ----------
+  const ruleInputs = [];
+  const ruleCounts = []; // {value, span}
+
+  function ruleTile(value, label) {
+    const input = el("input", { type: "radio", name: "rule", value: value });
+    ruleInputs.push(input);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      state.sel.rule = value;
+      onSelectionChange();
+    });
+    const count = el("span", { class: "rule-count", text: "0件" });
+    ruleCounts.push({ value: value, span: count });
+    return el("label", { class: "rule-tile" }, [input, el("span", { class: "tile-body" }, [el("span", { class: "rule-name", text: label }), count])]);
+  }
+
+  function buildRuleTiles() {
+    const tiles = [ruleTile("", "全ルール")].concat(RULES.map((r) => ruleTile(r.name, r.label)));
+    $("ruleTiles").replaceChildren.apply($("ruleTiles"), tiles);
+  }
+
+  function renderRules() {
+    const cur = state.sel.rule;
+    for (const input of ruleInputs) input.checked = input.value === cur;
+    const info = $("ruleInfo");
+    info.textContent = cur && !ruleByName.has(cur) ? "一覧にないルール「" + cur + "」が付いています（タイルを押すと付け替えます）" : "";
+    info.hidden = !info.textContent;
+    $("gearHint").hidden = !isSalmon(cur);
+  }
+
+  // タイルの件数：そのルールのメモの数（「全ルール」は全部の数）
+  function renderRuleCounts(notes) {
+    const counts = new Map();
+    for (const n of notes) counts.set(n.rule, (counts.get(n.rule) || 0) + 1);
+    for (const x of ruleCounts) x.span.textContent = (x.value === "" ? notes.length : counts.get(x.value) || 0) + "件";
+  }
+
+  // ---------- 選ぶ ----------
+  function weaponHits() {
+    const type = state.weaponType;
+    return DATA.weapons.filter((w) => (!type || w.type === type) && core.matchesQuery(w.name, state.weaponQuery));
+  }
+
+  // ブキのセレクト・選んだブキの種別表示・一覧の印。選択が変わるたびに呼ぶ
+  function renderWeapon() {
+    const type = state.weaponType;
+    const hits = weaponHits();
+    const groups = [];
+    for (const t of DATA.weaponTypes) {
+      const items = hits.filter((w) => w.type === t).map((w) => w.name);
+      if (items.length) groups.push({ label: type ? "" : t, items: items });
+    }
+    const cur = state.sel.weapon;
+    fillSelect($("weapon"), "指定なし（該当 " + hits.length + "件）", groups, cur, typeOfWeapon.has(cur) ? "絞り込み外" : "一覧にない名前");
+    renderWeaponInfo();
+    markWeaponList();
+  }
+
+  // 選んだブキの種別（アイコン＋種別名）
+  function renderWeaponInfo() {
+    const info = $("weaponInfo");
+    const cur = state.sel.weapon;
+    if (!cur) {
+      info.textContent = "未選択";
+    } else if (!typeOfWeapon.has(cur)) {
+      info.textContent = "一覧にないブキです（種別はわかりません）";
+    } else {
+      const t = typeOfWeapon.get(cur);
+      // 読み上げは「種別：」＋アイコンの代替テキスト。見える種別名は二重に読まれないよう aria-hidden
+      info.replaceChildren(el("span", { text: "種別：" }), typeIcon(t), el("span", { "aria-hidden": "true", text: t }));
+    }
+  }
+
+  // ---------- ブキの種別タイル（アイコンで絞り込み。中身はラジオボタン） ----------
+  const typeInputs = [];
+
+  function typeTile(value, icon) {
+    const input = el("input", { type: "radio", name: "weaponType", value: value });
+    typeInputs.push(input);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      state.weaponType = value;
+      markTypeTiles();
+      renderWeaponFilter();
+    });
+    // 名前はアイコンの代替テキストで読ませ、見える文字は aria-hidden（二重読み防止）
+    return el("label", { class: "type-tile" }, [
+      input,
+      el("span", { class: "tile-body" }, [iconImg(icon, "type-icon"), el("span", { class: "tile-name", "aria-hidden": "true", text: icon.label })]),
+    ]);
+  }
+
+  function buildTypeTiles() {
+    const tiles = [typeTile("", core.ALL_TYPES_ICON)].concat(DATA.weaponTypes.map((t) => typeTile(t, core.weaponTypeIcon(t))));
+    $("weaponTypeTiles").replaceChildren.apply($("weaponTypeTiles"), tiles);
+    markTypeTiles();
+  }
+
+  function markTypeTiles() {
+    for (const input of typeInputs) input.checked = input.value === state.weaponType;
+  }
+
+  // ---------- ブキ一覧（種別の見出し＋アイコン付きのボタン） ----------
+  // 絞り込みが変わったときだけ作り直す。選択が変わったときは印（aria-current）だけ付け替え、押したボタンからフォーカスを外さない
+  let weaponButtons = [];
+
+  function weaponButton(w) {
+    const b = el("button", { type: "button", class: "wl-item" }, [typeIcon(w.type, "type-icon small"), el("span", { text: w.name })]);
+    b.addEventListener("click", () => {
+      state.sel.weapon = w.name;
+      onSelectionChange();
+    });
+    weaponButtons.push({ name: w.name, button: b });
+    return b;
+  }
+
+  function renderWeaponList() {
+    const hits = weaponHits();
+    weaponButtons = [];
+    const groups = [];
+    for (const t of DATA.weaponTypes) {
+      const items = hits.filter((w) => w.type === t);
+      if (!items.length) continue;
+      groups.push(
+        el("div", { class: "wl-group" }, [
+          el("h3", { class: "wl-head" }, [typeIcon(t), el("span", { "aria-hidden": "true", text: t }), el("span", { class: "muted", text: items.length + "件" })]),
+          el("ul", { class: "wl-items" }, items.map((w) => el("li", null, [weaponButton(w)]))),
+        ]),
+      );
+    }
+    if (!groups.length) groups.push(el("p", { class: "empty", text: "該当するブキはありません" }));
+    $("weaponList").replaceChildren.apply($("weaponList"), groups);
+    $("weaponListCount").textContent = "（該当 " + hits.length + "件）";
+  }
+
+  function markWeaponList() {
+    for (const x of weaponButtons) {
+      if (x.name === state.sel.weapon) x.button.setAttribute("aria-current", "true");
+      else x.button.removeAttribute("aria-current");
+    }
+  }
+
+  // 種別・名前の絞り込みが変わったとき
+  function renderWeaponFilter() {
+    renderWeaponList();
+    renderWeapon();
+  }
+
+  // ---------- ステージ（ルールに合わせて一覧を変える）とマップ ----------
+  function stageGroups() {
+    const rule = state.sel.rule;
+    if (!rule || !ruleByName.has(rule)) {
+      return [
+        { label: "バトル", items: DATA.stages },
+        { label: "サーモンラン", items: DATA.salmonStages },
+      ];
+    }
+    if (isSalmon(rule)) {
+      return [
+        { label: "サーモンラン", items: DATA.salmonStages },
+        { label: "ビッグラン（バトルのステージ）", items: DATA.stages },
+      ];
+    }
+    return [{ label: "", items: DATA.stages }];
+  }
+
+  function renderStage() {
+    const cur = state.sel.stage;
+    fillSelect($("stage"), "指定なし", stageGroups(), cur, stageNames.has(cur) ? "このルールでは使わないステージ" : "一覧にない名前");
+    renderMap();
+  }
+
+  function mapPlaceholder(stage, message) {
+    return el("div", { class: "map-placeholder" }, [el("span", { class: "map-stage", text: stage }), el("span", { class: "map-note", text: message })]);
+  }
+
+  // 選んだステージのマップ。画像が無いステージは枠だけ出す（画像は splatoon-board/maps/ に置いて data.js を作り直すと出る）
+  function renderMap() {
+    const box = $("stageMap");
+    const stage = state.sel.stage;
+    if (!stage) {
+      box.replaceChildren();
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const m = core.findMap(DATA.maps, stage, state.sel.rule);
+    if (!m) {
+      box.replaceChildren(mapPlaceholder(stage, "マップ画像はまだありません"));
+      return;
+    }
+    const caption = stage + (m.rule ? "（" + ruleLabel(m.rule) + "）" : "");
+    const img = el("img", { class: "map-img", src: assetSrc(m.path), alt: caption + "のマップ" });
+    img.addEventListener("error", () => {
+      if (img.parentNode === box) box.replaceChildren(mapPlaceholder(stage, "マップ画像を読み込めませんでした"));
+    });
+    box.replaceChildren(img, el("figcaption", { class: "map-caption", text: caption }));
+  }
+
+  // ---------- ギア（名前とギアパワー構成） ----------
+  const powerSelects = {}; // 種類 → {main, subs:[...]}
+  const isMainFor = (cat, name) => ABIL.exclusive[cat].indexOf(name) >= 0 || ABIL.common.indexOf(name) >= 0;
+
+  // ギアの元々のメイン（選択肢にないものは ""）
+  function defaultMain(cat, name) {
+    const g = gearByName[cat].get(name);
+    return g && isMainFor(cat, g.main) ? g.main : "";
+  }
+
+  function buildPowerSelects() {
+    for (const c of GEAR_CATS) {
+      const main = el("select", { class: "power-select", "aria-label": c.label + "のメインギアパワー" });
+      main.addEventListener("change", () => {
+        state.sel.powers[c.key].main = main.value;
+        onSelectionChange();
+      });
+      const subs = [];
+      for (let i = 0; i < core.MAX_SUBS; i++) {
+        const s = el("select", { class: "power-select", "aria-label": c.label + "のサブギアパワー" + (i + 1) });
+        s.addEventListener("change", () => {
+          state.sel.powers[c.key].subs[i] = s.value;
+          onSelectionChange();
+        });
+        subs.push(s);
+      }
+      powerSelects[c.key] = { main: main, subs: subs };
+      const rows = [el("label", { class: "power-row power-main" }, [el("span", { class: "power-name", text: "メイン" }), main])].concat(
+        subs.map((s, i) => el("label", { class: "power-row" }, [el("span", { class: "power-name", text: "サブ" + (i + 1) }), s])),
+      );
+      $("powers-" + c.key).replaceChildren.apply($("powers-" + c.key), rows);
+    }
+  }
+
+  function renderPowers(cat, label) {
+    const p = state.sel.powers[cat];
+    const ps = powerSelects[cat];
+    fillSelect(
+      ps.main,
+      "メイン：指定なし",
+      [
+        { label: label + "専用", items: ABIL.exclusive[cat] },
+        { label: "共通", items: ABIL.common },
+      ],
+      p.main,
+      label + "には付かない・一覧にない名前",
+    );
+    ps.subs.forEach((s, i) => fillSelect(s, "—（空き）", [{ label: "", items: ABIL.common }], p.subs[i], "サブには付かない・一覧にない名前"));
+  }
+
+  function renderGear(cat) {
+    const hits = DATA.gear[cat].filter((g) => core.matchesQuery(g.name, state.gearQuery[cat]));
+    const cur = state.sel[cat];
+    const known = gearByName[cat].get(cur);
+    fillSelect($("gear-" + cat), "指定なし（該当 " + hits.length + "件）", [{ label: "", items: hits.map((g) => g.name) }], cur, known ? "絞り込み外" : "一覧にない名前");
+    $("gearInfo-" + cat).textContent = !cur
+      ? "未選択"
+      : known
+        ? "ブランド：" + (known.brand || "—") + " ／ メイン：" + (known.main || "—")
+        : "一覧にないギアです（元データから外れた可能性があります）";
+  }
+
+  function renderPickers() {
+    renderRules();
+    renderWeapon();
+    renderStage();
+    for (const c of GEAR_CATS) {
+      renderGear(c.key);
+      renderPowers(c.key, c.label);
+    }
+    const n = GEAR_CATS.filter((c) => state.sel[c.key] || core.slotHasPowers(state.sel.powers[c.key])).length;
+    $("gearCount").textContent = n ? "：" + n + "つ選択中" : "";
+  }
+
+  // ---------- メモ（編集欄と一覧） ----------
+  function renderMemoCount() {
+    const n = core.charCount($("memoText").value.trim());
+    const c = $("memoCount");
+    c.textContent = n + "/" + core.LIMITS.memo;
+    c.className = n > core.LIMITS.memo ? "count over" : "count";
+  }
+
+  // 対象のチップ。ブキは種別アイコン付き（一覧にないブキには付けない）
+  function chipOf(p) {
+    const t = p.key === "weapon" ? typeOfWeapon.get(p.value) : undefined;
+    return el("span", { class: "chip chip-" + p.key }, [t ? typeIcon(t, "type-icon chip-icon") : null, document.createTextNode(p.label + "：" + shownValue(p))]);
+  }
+
+  // ギアパワー構成（部位ごと。2部位以上なら合計も）。チップとは別の行に出す
+  function powerList(powers) {
+    const lines = core.describePowers(powers).map((p) => el("li", { text: p.label + "：" + p.text }));
+    if (lines.length > 1) lines.push(el("li", { class: "power-total", text: "合計：" + core.powerTotalsText(powers) }));
+    return lines.length ? el("ul", { class: "note-powers", "aria-label": "ギアパワー構成" }, lines) : null;
+  }
+
+  function noteItem(n) {
+    const chips = core.describe(n).map(chipOf);
+    if (!chips.length) chips.push(el("span", { class: "chip", text: "共通メモ" }));
+    const created = core.formatDate(n.createdAt);
+    const updated = core.formatDate(n.updatedAt);
+    const when = updated && updated !== created ? created + " 作成・" + updated + " 更新" : created + " 作成";
+    return el("li", { class: n.id === state.editingId ? "item note editing" : "item note" }, [
+      el("div", { class: "chips" }, chips),
+      powerList(n.powers),
+      el("p", { class: "item-text", text: n.text }),
+      el("div", { class: "item-foot" }, [
+        el("span", { class: "when", text: when }),
+        el("span", { class: "btns" }, [
+          button("編集", "small", () => startEdit(n.id), "このメモを編集"),
+          button("削除", "small danger", () => removeNote(n.id), "このメモを削除"),
+        ]),
+      ]),
+    ]);
+  }
+
+  function renderMain() {
+    const notes = store.notes();
+    let editing = null;
+    if (state.editingId) {
+      editing = notes.find((n) => n.id === state.editingId) || null;
+      if (!editing) {
+        // 別のタブで消された。本文は残して「新しいメモ」に戻す
+        state.editingId = "";
+        persistDraft();
+        showError("memoError", "編集中のメモが見つからないため、新しいメモとして扱います（別の画面で削除された可能性があります）。本文は残しています");
+      }
+    }
+
+    // 編集欄
+    $("editBanner").hidden = !editing;
+    $("editBanner").textContent = editing ? "編集中：" + core.formatDate(editing.createdAt) + " に作ったメモ" : "";
+    $("memoSave").textContent = editing ? "更新する" : "メモを保存";
+    $("memoCancel").hidden = !editing;
+    const parts = core.describe(state.sel);
+    $("selSummary").textContent =
+      "このメモの対象：" + (parts.length ? parts.map((p) => p.label + "「" + shownValue(p) + "」").join("・") : "指定なし（共通メモ）");
+    const totals = core.powerTotalsText(state.sel.powers);
+    $("powerSummary").textContent = totals ? "ギアパワー（メイン.サブの数）：" + totals : "";
+    $("powerSummary").hidden = !totals;
+    renderMemoCount();
+
+    // 一覧
+    renderRuleCounts(notes);
+    const all = core.sortNewestFirst(notes);
+    const shown = state.onlyRelated ? all.filter((n) => core.isRelated(n, state.sel)) : all;
+    $("listCount").textContent = state.onlyRelated ? shown.length + "件を表示（全" + all.length + "件）" : "全" + all.length + "件";
+    $("listEmpty").textContent = all.length === 0 ? "まだメモはありません" : "選んだルール・ブキ・ステージに関係するメモはありません";
+    $("listEmpty").hidden = shown.length > 0;
+    $("noteList").replaceChildren.apply($("noteList"), shown.map(noteItem));
+
+    renderWarnings();
+  }
+
+  function renderWarnings() {
+    const lines = store.problems.slice();
+    if (!store.persistent) lines.unshift("この環境ではブラウザ保存が使えないため、メモと要望は再読込で消えます。");
+    $("warn").textContent = lines.join("\n");
+    $("warn").hidden = lines.length === 0;
+  }
+
+  function onSelectionChange() {
+    renderPickers();
+    renderMain();
+    persistDraft();
+  }
+
+  const gearUsed = (x) => GEAR_CATS.some((c) => x[c.key] || core.slotHasPowers(x.powers[c.key]));
+
+  function startEdit(id) {
+    const n = store.notes().find((x) => x.id === id);
+    if (!n) {
+      renderMain();
+      return;
+    }
+    hideError("memoError");
+    state.editingId = id;
+    for (const k of core.SLOTS) state.sel[k] = n[k];
+    state.sel.powers = core.cleanPowers(n.powers, false); // 写しを使う（編集中の変更をメモ本体に混ぜない）
+    $("memoText").value = n.text;
+    if (gearUsed(n)) $("gearBox").open = true;
+    renderPickers();
+    renderMain();
+    persistDraft();
+    $("memoEditor").scrollIntoView({ block: "start" });
+    $("memoText").focus();
+  }
+
+  function cancelEdit() {
+    state.editingId = "";
+    $("memoText").value = "";
+    hideError("memoError");
+    persistDraft();
+    renderMain();
+  }
+
+  function saveMemo() {
+    hideError("memoError");
+    const wasEditing = !!state.editingId;
+    const text = $("memoText").value;
+    const r = wasEditing ? store.updateNote(state.editingId, state.sel, text) : store.addNote(state.sel, text);
+    if (!r.ok) {
+      renderMain();
+      showError("memoError", r.error);
+      return;
+    }
+    state.editingId = "";
+    $("memoText").value = "";
+    persistDraft();
+    renderMain();
+    toast(wasEditing ? "メモを更新しました" : "メモを保存しました");
+  }
+
+  function removeNote(id) {
+    if (!window.confirm("このメモを削除しますか？（元に戻せません）")) return;
+    const r = store.deleteNote(id);
+    if (!r.ok) {
+      toast(r.error, true);
+      return;
+    }
+    if (state.editingId === id) {
+      state.editingId = "";
+      $("memoText").value = "";
+      hideError("memoError");
+      persistDraft();
+    }
+    renderMain();
+    toast("メモを削除しました");
+  }
+
+  // ---------- 要望 ----------
+  function renderReqCount() {
+    const n = core.charCount($("reqText").value.trim());
+    const c = $("reqCount");
+    c.textContent = n + "/" + core.LIMITS.request;
+    c.className = n > core.LIMITS.request ? "count over" : "count";
+  }
+
+  function renderRequests() {
+    const list = core.sortNewestFirst(store.requests());
+    $("reqNum").textContent = list.length + "件";
+    $("reqEmpty").hidden = list.length > 0;
+    $("reqCopy").disabled = list.length === 0;
+    $("reqList").replaceChildren.apply(
+      $("reqList"),
+      list.map((r) =>
+        el("li", { class: "item" }, [
+          el("p", { class: "item-text", text: r.text }),
+          el("div", { class: "item-foot" }, [
+            el("span", { class: "when", text: core.formatDate(r.createdAt) }),
+            button("削除", "small danger", () => removeRequest(r.id), "この要望を削除"),
+          ]),
+        ]),
+      ),
+    );
+    renderWarnings();
+  }
+
+  function togglePanel(open) {
+    const p = $("reqPanel");
+    const willOpen = open === undefined ? p.hidden : open;
+    p.hidden = !willOpen;
+    $("reqToggle").setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if (willOpen) {
+      renderRequests();
+      window.scrollTo(0, 0);
+      $("reqText").focus();
+    } else {
+      $("reqCopyArea").hidden = true;
+    }
+  }
+
+  function addRequest() {
+    hideError("reqError");
+    const r = store.addRequest($("reqText").value);
+    if (!r.ok) {
+      showError("reqError", r.error);
+      renderWarnings();
+      return;
+    }
+    $("reqText").value = "";
+    renderReqCount();
+    renderRequests();
+    toast("要望を残しました（送信はしていません）");
+  }
+
+  function removeRequest(id) {
+    if (!window.confirm("この要望を削除しますか？（元に戻せません）")) return;
+    const r = store.deleteRequest(id);
+    if (!r.ok) {
+      toast(r.error, true);
+      return;
+    }
+    renderRequests();
+    toast("要望を削除しました");
+  }
+
+  // クリップボードに入れる（送信ではない）。使えない環境では手でコピーできる欄を出す
+  function copyRequests() {
+    const text = core.requestsAsText(store.requests());
+    const area = $("reqCopyArea");
+    const manual = () => {
+      area.value = text;
+      area.hidden = false;
+      area.focus();
+      area.select();
+      toast("下の欄を長押し（または右クリック）してコピーしてください");
+    };
+    const clip = window.navigator && window.navigator.clipboard;
+    if (clip && typeof clip.writeText === "function") {
+      try {
+        clip.writeText(text).then(() => {
+          area.hidden = true;
+          toast("要望をコピーしました");
+        }, manual);
+      } catch (e) {
+        manual(); // その場で例外を出すブラウザもある
+      }
+    } else {
+      manual();
+    }
+  }
+
+  // ---------- つなぎこみ ----------
+  // ルール・種別タイルのつなぎこみは ruleTile / typeTile の中、ギアパワーは buildPowerSelects の中
+  const weaponQuery = $("weaponQuery");
+  weaponQuery.addEventListener("input", () => {
+    state.weaponQuery = weaponQuery.value;
+    renderWeaponFilter();
+  });
+  const weapon = $("weapon");
+  weapon.addEventListener("change", () => {
+    state.sel.weapon = weapon.value;
+    onSelectionChange();
+  });
+  const stage = $("stage");
+  stage.addEventListener("change", () => {
+    state.sel.stage = stage.value;
+    onSelectionChange();
+  });
+  for (const c of GEAR_CATS) {
+    const q = $("gearQuery-" + c.key);
+    q.addEventListener("input", () => {
+      state.gearQuery[c.key] = q.value;
+      renderGear(c.key);
+    });
+    const s = $("gear-" + c.key);
+    s.addEventListener("change", () => {
+      // メインが空か、前のギアの元々のメインのままなら、新しいギアの元々のメインに合わせる（自分で選んだメインは残す）
+      const before = defaultMain(c.key, state.sel[c.key]);
+      state.sel[c.key] = s.value;
+      const p = state.sel.powers[c.key];
+      if (!p.main || p.main === before) p.main = defaultMain(c.key, s.value);
+      onSelectionChange();
+    });
+  }
+  $("clearSel").addEventListener("click", () => {
+    state.sel = core.emptySelection();
+    onSelectionChange();
+  });
+
+  $("memoText").addEventListener("input", () => {
+    hideError("memoError");
+    renderMemoCount();
+    persistDraft();
+  });
+  $("memoSave").addEventListener("click", saveMemo);
+  $("memoCancel").addEventListener("click", cancelEdit);
+  const onlyRelated = $("onlyRelated");
+  onlyRelated.addEventListener("change", () => {
+    state.onlyRelated = onlyRelated.checked;
+    persistDraft();
+    renderMain();
+  });
+
+  $("reqToggle").addEventListener("click", () => togglePanel());
+  $("reqClose").addEventListener("click", () => togglePanel(false));
+  $("reqText").addEventListener("input", () => {
+    hideError("reqError");
+    renderReqCount();
+  });
+  $("reqAdd").addEventListener("click", addRequest);
+  $("reqCopy").addEventListener("click", copyRequests);
+
+  // 別のタブで保存された内容を反映する
+  window.addEventListener("storage", (e) => {
+    if (e.key === null || e.key === core.KEYS.notes || e.key === core.KEYS.requests) {
+      renderMain();
+      renderRequests();
+    }
+  });
+
+  // ---------- 最初の表示 ----------
+  buildRuleTiles();
+  buildTypeTiles();
+  buildPowerSelects();
+  renderWeaponList();
+  onlyRelated.checked = state.onlyRelated;
+  $("memoText").value = draft.text;
+  if (gearUsed(state.sel)) $("gearBox").open = true;
+  const gearTotal = GEAR_CATS.reduce((sum, c) => sum + DATA.gear[c.key].length, 0);
+  const powerTotal = ABIL.common.length + GEAR_CATS.reduce((sum, c) => sum + ABIL.exclusive[c.key].length, 0);
+  $("dataInfo").textContent =
+    "データ：ルール" + RULES.length + "／ステージ" + DATA.stages.length + "＋サーモンラン" + DATA.salmonStages.length +
+    "／ブキ" + DATA.weapons.length + "（" + DATA.weaponTypes.length + "種別）／ギア" + gearTotal + "／ギアパワー" + powerTotal +
+    "／マップ画像" + DATA.maps.length + "枚。作戦ボード（splatoon-board-web）とスプラbotの既存データから作成。";
+  renderPickers();
+  renderMain();
+  renderRequests();
+  renderReqCount();
+})();
+</script>
+</body>
+</html>
