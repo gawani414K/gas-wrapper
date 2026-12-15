@@ -3330,7 +3330,7 @@ function injectMaps(){
    img.src='maps/'+MAP_IMAGES[t]+'.jpg';
    img.alt=t; img.loading='lazy';
    img.style.cssText='width:100%;height:auto;display:block;border-radius:8px;margin:4px 0';
-   el.appendChild(img);
+   el.prepend(img);
   }
  });
 }
