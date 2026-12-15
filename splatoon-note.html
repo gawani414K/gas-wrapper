@@ -18,6 +18,14 @@
   --accent: #c8006a;
   --focus: #1a73e8;
   --danger: #b3261e;
+  /* ブキとギアのカード・ギアパワーのアイコンの寸法。スマホ幅 360px の2列でも1段に収まる大きさ
+     （tests/check_static.py がこの値で幅を計算して確かめる。変えたら検査を走らせる） */
+  --pw-main: 32px; /* メインの丸 */
+  --pw-sub: 26px; /* サブの丸 */
+  --pw-gap: 2px; /* 丸どうしの間 */
+  --pw-main-gap: 3px; /* メインとサブの間（足す分） */
+  --lo-pad: 6px; /* カードの内側の余白 */
+  --lo-gap: 6px; /* カードどうしの間 */
 }
 
 * { box-sizing: border-box; }
@@ -157,10 +165,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 /* ブキ種別アイコン（icons/ の自作SVG。大きさは必ずここで決める） */
 .type-icon { width: 20px; height: 20px; flex: none; vertical-align: middle; }
 .type-icon.small { width: 18px; height: 18px; }
-.chip-icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; }
 
-/* 種別の絞り込み：アイコン付きのタイル（中身はラジオボタン）。スマホは4列×3段 */
-.type-field { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+/* 種別の絞り込み：アイコン付きのタイル（中身はラジオボタン）。スマホは4列×3段。ブキのカードを押すとここへ移る */
+.type-field { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; scroll-margin-top: 72px; }
 .type-field legend { font-size: 13px; color: var(--muted); padding: 0; margin: 0 0 4px; }
 .type-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 @media (min-width: 560px) { .type-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -205,38 +212,174 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .rule-tile input:checked + .tile-body .rule-count { color: var(--ink); }
 .rule-tile input:focus-visible + .tile-body { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* ステージのマップ（16:9。画像が無いステージは枠と文字だけ） */
-.stage-map { margin: -4px 0 12px; }
+/* 選んだステージのカード（16:9。画像があれば画像の上に名前、無ければステージの色の地に名前） */
+.stage-map { position: relative; margin: -4px 0 12px; }
 .map-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #2a2f3d; border-radius: 10px; }
-.map-caption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.map-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 20px 12px 8px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7));
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 .map-placeholder {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-end;
   gap: 2px;
   aspect-ratio: 16 / 9;
   max-height: 220px;
   width: 100%;
-  border: 2px dashed var(--field);
   border-radius: 10px;
-  background: repeating-linear-gradient(45deg, #f7f7fa, #f7f7fa 10px, #eef0f5 10px, #eef0f5 20px);
-  color: var(--muted);
-  text-align: center;
-  padding: 8px;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 12px, rgba(255, 255, 255, 0) 12px 24px);
+  color: #fff;
+  text-align: left;
+  padding: 10px 12px;
 }
-.map-stage { font-weight: 700; color: var(--ink); }
-.map-note { font-size: 13px; }
+.map-stage { font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.map-note { font-size: 12px; }
 
-/* ギアパワー（部位ごとにメイン1＋サブ3）。スマホは1列、広い画面は2列 */
-.gear-title { font-size: 14px; margin: 0 0 4px; }
+/* ステージ一覧（カード。押して選ぶ）。スマホは2列、広い画面は3列。見出しはスクロールしても上に残る */
+.stage-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 8px 8px;
+  margin: 0 0 8px;
+}
+.st-head { position: sticky; top: 0; z-index: 1; margin: 0; padding: 8px 0 6px; background: var(--panel); font-size: 14px; }
+.st-items { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.st-head + .st-items { margin-top: 0; }
+@media (min-width: 560px) { .st-items { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.st-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px 22px 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 10px, rgba(255, 255, 255, 0) 10px 20px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  overflow: hidden;
+}
+.st-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.st-name { position: relative; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.st-card[aria-current="true"] { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--accent); }
+.st-card[aria-current="true"]::after { content: "✓"; position: absolute; top: 4px; right: 7px; font-size: 14px; line-height: 1; }
+/* メモ一覧のステージのチップもステージの色 */
+.chip.chip-stage { color: #fff; }
+
+/* ギアの選ぶ欄（部位ごとのカード）。部位のカードを押すとここへ移る */
+.gear-slot { margin: 8px 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfd; scroll-margin-top: 72px; }
+.gear-title { display: flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 0 6px; }
+.part-icon { width: 24px; height: 24px; flex: none; }
+
+/* ギアパワー（部位ごとにメイン1＋サブ3）。セレクトの左に今のギアパワーのアイコン。スマホは1列、広い画面は2列 */
 .powers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 8px; }
 @media (min-width: 560px) { .powers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .power-row { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); }
+.pw-slot { display: flex; align-items: center; justify-content: center; flex: none; width: var(--pw-main); }
 .power-name { flex: none; width: 3.5em; font-size: 12px; color: var(--muted); }
 .power-row select { margin-top: 0; min-width: 0; }
 .power-main .power-name { font-weight: 700; color: var(--ink); }
 .power-summary { font-size: 13px; margin: -4px 0 8px; color: var(--ink); background: #e6edfc; border-radius: 8px; padding: 4px 8px; }
+
+/* ギアパワーのアイコン（自作：色つきの丸＋略称の文字）。メインは大きい丸、サブは小さい丸、空きは点線の丸 */
+.pw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--pw-sub);
+  height: var(--pw-sub);
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #757575;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.pw-main { width: var(--pw-main); height: var(--pw-main); font-size: 12px; }
+/* 字数で文字の大きさを変える（丸からはみ出さない大きさ） */
+.pw-sub.n3 { font-size: 8px; }
+.pw-sub.n4 { font-size: 6.5px; }
+.pw-main.n3 { font-size: 10px; }
+.pw-main.n4 { font-size: 8px; }
+/* 色の系統（core.js の ABILITY_ICONS の tone）。白い文字が読める濃さ。スペシャルだけ明るい地に濃い文字 */
+.pwt-ink { background-color: #1565c0; }
+.pwt-move { background-color: #2e7d32; }
+.pwt-sp { background-color: #fbc02d; color: var(--ink); }
+.pwt-back { background-color: #6a1b9a; }
+.pwt-sub { background-color: #00796b; }
+.pwt-guard { background-color: #546e7a; }
+.pwt-act { background-color: #ad1457; }
+.pwt-head { background-color: #bf360c; }
+.pwt-clothing { background-color: #283593; }
+.pwt-shoes { background-color: #5d4037; }
+.pwt-unknown { background-color: #757575; }
+.pwt-empty { background-color: transparent; border: 2px dashed var(--field); }
+/* 一覧にない名前・その欄には付かない名前（消さずに印を付けて出す） */
+.pw-odd { outline: 2px dashed var(--danger); outline-offset: -2px; }
+
+/* ブキとギアのカード（選ぶ欄の4枚＝押すとその選ぶ欄へ／メモ一覧の小さいカード＝指定のある部位だけ）。
+   スマホは2列、広い画面は4列、とても狭い画面は1列。名前は省略せず折り返す */
+.loadout-box { margin: 4px 0 8px; }
+.loadout-title { font-size: 14px; margin: 0 0 6px; }
+.lo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lo-gap); }
+@media (min-width: 700px) { .lo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .lo-grid { grid-template-columns: minmax(0, 1fr); } }
+.lo-card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: start;
+  align-content: start;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: var(--lo-pad);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+}
+button.lo-card { min-height: 44px; border-style: dashed; border-color: var(--field); background: #fafbfd; }
+button.lo-card.is-set { border-style: solid; background: #fff; }
+.lo-icon { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px; }
+.lo-icon-empty { border: 2px dashed var(--field); border-radius: 8px; }
+.lo-dim { opacity: 0.4; }
+.lo-part { grid-column: 2; grid-row: 1; font-size: 11px; color: var(--muted); }
+.lo-name { grid-column: 2; grid-row: 2; font-weight: 700; overflow-wrap: anywhere; }
+.lo-none { font-weight: 400; color: var(--muted); }
+.lo-sub { grid-column: 1 / -1; grid-row: 3; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.pw-row { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; align-items: center; gap: var(--pw-gap); margin-top: 4px; }
+.pw-row .pw-main { margin-right: var(--pw-main-gap); }
+.lo-mini { margin: 0 0 6px; }
 
 /* 選んだブキの種別（.info より後ろの .info の余白に負けないよう2クラスで指定。上のセレクトに寄せる） */
 .info.weapon-info { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: -6px 0 8px; }
@@ -282,7 +425,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   text-align: left;
 }
 .wl-item[aria-current="true"] { border: 2px solid var(--accent); padding: 3px 11px 3px 7px; background: #fde4f1; font-weight: 700; }
-.gear-slot { margin: 6px 0 14px; }
 .gear-slot label { margin-bottom: 4px; }
 .info { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 
@@ -309,14 +451,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .note.editing { border-color: var(--focus); box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.25); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
-.chip { font-size: 12px; background: #eef0f5; border-radius: 999px; padding: 2px 8px; }
+.chip { font-size: 12px; background: #eef0f5; border-radius: 999px; padding: 2px 8px; overflow-wrap: anywhere; }
 .chip-rule { background: #fff0c2; font-weight: 700; }
-.chip-weapon { background: #fde4f1; }
-.chip-stage { background: #e1f3e5; }
-.chip-head, .chip-clothing, .chip-shoes { background: #e6edfc; }
-.note-powers { list-style: none; margin: 0 0 6px; padding: 4px 8px; font-size: 12px; background: #f3f6fd; border-radius: 8px; }
-.note-powers li { overflow-wrap: anywhere; }
-.note-powers .power-total { font-weight: 700; }
+/* ギアパワーの合計（略さない名前で。部位ごとの並びはカードのアイコン） */
+.note-powers { margin: 0 0 6px; padding: 4px 8px; font-size: 12px; background: #f3f6fd; border-radius: 8px; overflow-wrap: anywhere; }
 .item-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; }
 .item-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .when { font-size: 12px; color: var(--muted); }
@@ -344,6 +482,18 @@ footer { max-width: 760px; margin: 0 auto; padding: 0 16px 80px; font-size: 12px
 footer p { margin: 4px 0; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ステージの色（画像の無いステージの見分け用。app.js の stageTone() がデータの並び順で決め、一覧の隣どうしは別の色。
+   白い文字が読める濃さ）。ステージのカード・選んだステージ・メモのチップで同じ色。.chip の地の色より後ろに置く */
+.st-t0 { background-color: #1565c0; }
+.st-t1 { background-color: #2e7d32; }
+.st-t2 { background-color: #6a1b9a; }
+.st-t3 { background-color: #ad1457; }
+.st-t4 { background-color: #00695c; }
+.st-t5 { background-color: #bf360c; }
+.st-t6 { background-color: #283593; }
+.st-t7 { background-color: #37474f; }
+.st-tx { background-color: #616161; }
 </style>
 </head>
 <body>
@@ -382,7 +532,7 @@ footer p { margin: 4px 0; }
       <div id="ruleTiles" class="rule-tiles"></div>
       <p id="ruleInfo" class="info" hidden></p>
     </fieldset>
-    <fieldset class="type-field">
+    <fieldset id="weaponPick" class="type-field" tabindex="-1">
       <legend>ブキの種別</legend>
       <div id="weaponTypeTiles" class="type-tiles"></div>
     </fieldset>
@@ -401,12 +551,21 @@ footer p { margin: 4px 0; }
       <select id="stage"></select>
     </label>
     <figure id="stageMap" class="stage-map" hidden></figure>
+    <details class="list-box">
+      <summary>ステージ一覧から選ぶ<span id="stageListCount" class="muted"></span></summary>
+      <div id="stageList" class="stage-list"></div>
+    </details>
+
+    <div class="loadout-box">
+      <h3 class="loadout-title">ブキとギア <span class="muted">（カードを押すと選ぶ欄へ）</span></h3>
+      <div id="loadout" class="lo-grid" role="group" aria-label="ブキとギアのカード"></div>
+    </div>
 
     <details id="gearBox" class="gear-box">
       <summary>ギアとギアパワー（任意）<span id="gearCount" class="muted"></span></summary>
       <p id="gearHint" class="hint" hidden>サーモンランではギアの効果はありません（メモに付けることはできます）。</p>
-      <div class="gear-slot">
-        <h3 class="gear-title">アタマ</h3>
+      <div id="gearSlot-head" class="gear-slot" tabindex="-1">
+        <h3 id="gearTitle-head" class="gear-title">アタマ</h3>
         <label for="gearQuery-head">名前で絞り込み
           <input id="gearQuery-head" type="search" placeholder="例：キャップ" autocomplete="off">
         </label>
@@ -414,8 +573,8 @@ footer p { margin: 4px 0; }
         <p id="gearInfo-head" class="info">未選択</p>
         <div id="powers-head" class="powers"></div>
       </div>
-      <div class="gear-slot">
-        <h3 class="gear-title">フク</h3>
+      <div id="gearSlot-clothing" class="gear-slot" tabindex="-1">
+        <h3 id="gearTitle-clothing" class="gear-title">フク</h3>
         <label for="gearQuery-clothing">名前で絞り込み
           <input id="gearQuery-clothing" type="search" placeholder="例：パーカー" autocomplete="off">
         </label>
@@ -423,8 +582,8 @@ footer p { margin: 4px 0; }
         <p id="gearInfo-clothing" class="info">未選択</p>
         <div id="powers-clothing" class="powers"></div>
       </div>
-      <div class="gear-slot">
-        <h3 class="gear-title">クツ</h3>
+      <div id="gearSlot-shoes" class="gear-slot" tabindex="-1">
+        <h3 id="gearTitle-shoes" class="gear-title">クツ</h3>
         <label for="gearQuery-shoes">名前で絞り込み
           <input id="gearQuery-shoes" type="search" placeholder="例：スニーカー" autocomplete="off">
         </label>
@@ -1686,6 +1845,44 @@ window.SPLA_NOTE_DATA = {
   });
   const OTHER_TYPE_ICON = "other"; // 一覧にない種別（data.js の「その他」など）
   const ALL_TYPES_ICON = Object.freeze({ src: ICON_DIR + "all.svg", label: "すべて" }); // 種別の絞り込み「すべて」
+  // ギアの部位の自作アイコン（icons/ 配下の SVG。帽子・服・靴の形。公式アートの複製ではない）
+  const GEAR_PART_ICONS = Object.freeze({ head: "head", clothing: "clothing", shoes: "shoes" });
+
+  // ギアパワーの自作アイコン（色つきの丸＋略称の文字。公式アイコンの複製ではない）。
+  // 略称はプレイヤーの間でよく使う呼び方に寄せた。共通は3字まで（サブの小さい丸に入る大きさ）、専用はメインにしか付かないので4字まで。
+  // tone は色の系統：ink インク／move 移動／sp スペシャル／back 復活・ジャンプ／sub サブ／guard 軽減／act アクション／
+  // head・clothing・shoes はその部位の専用（部位のアイコンと同じ色）。色は style.css の .pwt-（tone）。
+  // ギアパワーを増やすときは、ここ・style.css・tests/check_static.py（data.js の全ギアパワーに行があるか）をそろえる
+  const abil = (short, tone) => Object.freeze({ short: short, tone: tone });
+  const ABILITY_ICONS = Object.freeze({
+    "インク効率アップ（メイン）": abil("メ効", "ink"),
+    "インク効率アップ（サブ）": abil("サ効", "ink"),
+    "インク回復力アップ": abil("回復", "ink"),
+    "ヒト移動速度アップ": abil("ヒト速", "move"),
+    "イカダッシュ速度アップ": abil("イカ速", "move"),
+    "スペシャル増加量アップ": abil("スペ増", "sp"),
+    "スペシャル減少量ダウン": abil("スペ減", "sp"),
+    "スペシャル性能アップ": abil("スペ性", "sp"),
+    "復活時間短縮": abil("復短", "back"),
+    "スーパージャンプ時間短縮": abil("スパ短", "back"),
+    "サブ性能アップ": abil("サブ性", "sub"),
+    "相手インク影響軽減": abil("安全靴", "guard"),
+    "サブ影響軽減": abil("サブ軽", "guard"),
+    "アクション強化": abil("アク強", "act"),
+    "スタートダッシュ": abil("スタダ", "head"),
+    "ラストスパート": abil("ラスパ", "head"),
+    "逆境強化": abil("逆境", "head"),
+    "カムバック": abil("カムバ", "head"),
+    "イカニンジャ": abil("イカニン", "clothing"),
+    "リベンジ": abil("リベンジ", "clothing"),
+    "サーマルインク": abil("サーマル", "clothing"),
+    "復活ペナルティアップ": abil("復ペナ", "clothing"),
+    "追加ギアパワー倍化": abil("倍化", "clothing"),
+    "ステルスジャンプ": abil("ステジャ", "shoes"),
+    "対物攻撃力アップ": abil("対物", "shoes"),
+    "受け身術": abil("受け身", "shoes"),
+  });
+  const ABILITY_TONES = Object.freeze(["ink", "move", "sp", "back", "sub", "guard", "act", "head", "clothing", "shoes"]);
 
   const charCount = (s) => Array.from(String(s)).length; // コードポイントで数える（絵文字は1字）
   const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -1881,6 +2078,24 @@ window.SPLA_NOTE_DATA = {
     const t = str(type);
     const known = Object.prototype.hasOwnProperty.call(WEAPON_TYPE_ICONS, t);
     return { src: ICON_DIR + (known ? WEAPON_TYPE_ICONS[t] : OTHER_TYPE_ICON) + ".svg", label: t || "種別不明" };
+  }
+
+  /** ギアの部位（head / clothing / shoes）のアイコン {src, label}。知らない部位は「？」のアイコン */
+  function gearPartIcon(cat) {
+    const k = str(cat);
+    const known = Object.prototype.hasOwnProperty.call(GEAR_PART_ICONS, k);
+    return { src: ICON_DIR + (known ? GEAR_PART_ICONS[k] : OTHER_TYPE_ICON) + ".svg", label: known ? SLOT_LABELS[k] : "部位不明" };
+  }
+
+  /**
+   * ギアパワーのアイコン {name, short, tone, known}。short は丸の中の略称、tone は色の系統。
+   * 空き（""）は tone "empty"・略称なし。一覧にない名前は消さずに「？」（tone "unknown"）で出す
+   */
+  function abilityIcon(name) {
+    const n = str(name);
+    if (!n) return { name: "", short: "", tone: "empty", known: false };
+    if (!Object.prototype.hasOwnProperty.call(ABILITY_ICONS, n)) return { name: n, short: "？", tone: "unknown", known: false };
+    return { name: n, short: ABILITY_ICONS[n].short, tone: ABILITY_ICONS[n].tone, known: true };
   }
 
   const pad = (n) => String(n).padStart(2, "0");
@@ -2153,7 +2368,12 @@ window.SPLA_NOTE_DATA = {
     MAX_SUBS: MAX_SUBS,
     WEAPON_TYPE_ICONS: WEAPON_TYPE_ICONS,
     ALL_TYPES_ICON: ALL_TYPES_ICON,
+    GEAR_PART_ICONS: GEAR_PART_ICONS,
+    ABILITY_ICONS: ABILITY_ICONS,
+    ABILITY_TONES: ABILITY_TONES,
     weaponTypeIcon: weaponTypeIcon,
+    gearPartIcon: gearPartIcon,
+    abilityIcon: abilityIcon,
     charCount: charCount,
     normalize: normalize,
     matchesQuery: matchesQuery,
@@ -2188,11 +2408,14 @@ window.SPLA_NOTE_ASSETS = {
 "icons/all.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOBmeOBueOBpjwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC56iu5Yil44Gu57We44KK6L6844G/44CM44GZ44G544Gm44CN77yINOOBpOOBruWbm+inku+8ieOAguWFrOW8j+OCouODvOODiOODu+WFrOW8j+OCouOCpOOCs+ODs+OBruikh+ijveOBp+OBr+OBquOBhCAtLT4KPHJlY3QgY2xhc3M9ImJnIiB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHJ4PSI4IiBmaWxsPSIjMUYyMzMwIi8+CjxnIGZpbGw9IiNmZmYiPgo8cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiLz4KPHJlY3QgeD0iMTcuNSIgeT0iNyIgd2lkdGg9IjcuNSIgaGVpZ2h0PSI3LjUiIHJ4PSIyIi8+CjxyZWN0IHg9IjciIHk9IjE3LjUiIHdpZHRoPSI3LjUiIGhlaWdodD0iNy41IiByeD0iMiIvPgo8cmVjdCB4PSIxNy41IiB5PSIxNy41IiB3aWR0aD0iNy41IiBoZWlnaHQ9IjcuNSIgcng9IjIiLz4KPC9nPgo8L3N2Zz4K",
 "icons/blaster.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODluODqeOCueOCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OW44Op44K544K/44O844CN77ya5Y+j44Gu5bqD44GE55+t44GE562S77yL44Gv44GY44GR44KL5by+77yI54iG55m677yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNDNjI4MjgiLz4KPGcgZmlsbD0iI2ZmZiI+CjxnIHRyYW5zZm9ybT0icm90YXRlKC00MCAxMCAyMSkiPgo8cmVjdCB4PSIyLjUiIHk9IjE3LjUiIHdpZHRoPSIxMSIgaGVpZ2h0PSI3IiByeD0iMi41Ii8+CjxwYXRoIGQ9Ik0xMi41IDE4LjYgTDE4IDE2IFYyNiBMMTIuNSAyMy40IFoiLz4KPHBhdGggZD0iTTQuNSAyMyBIOS41IEw4LjQgMjkgSDQgWiIvPgo8L2c+Cjxwb2x5Z29uIHBvaW50cz0iMjEuNSwyLjUgMjIuOSw3LjIgMjUuOSw2LjEgMjQuOCw5LjEgMjguOSwxMC41IDI0LjgsMTEuOSAyNS42LDE0LjYgMjIuOSwxMy44IDIxLjUsMTguNSAyMC4xLDEzLjggMTcuMCwxNS4wIDE4LjIsMTEuOSAxNC4zLDEwLjUgMTguMiw5LjEgMTcuNSw2LjUgMjAuMSw3LjIiLz4KPC9nPgo8L3N2Zz4K",
 "icons/charger.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODgeODo+ODvOOCuOODo+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OB44Oj44O844K444Oj44O844CN77ya44K544Kz44O844OX5LuY44GN44Gu6ZW344GE6YqD6Lqr44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMwMDY5NUMiLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik0zLjUgMTUuNSBIMTAgVjIxIEw0LjggMjMgUTMuNSAyMy4zIDMuNSAyMiBaIi8+CjxyZWN0IHg9IjkiIHk9IjE1IiB3aWR0aD0iOSIgaGVpZ2h0PSI1IiByeD0iMSIvPgo8cmVjdCB4PSIxNyIgeT0iMTYuMiIgd2lkdGg9IjExLjUiIGhlaWdodD0iMi42IiByeD0iMS4zIi8+CjxyZWN0IHg9IjEwIiB5PSI5LjUiIHdpZHRoPSIxMCIgaGVpZ2h0PSIzLjYiIHJ4PSIxLjgiLz4KPHJlY3QgeD0iMTIiIHk9IjEyLjUiIHdpZHRoPSIxLjgiIGhlaWdodD0iMyIvPgo8cmVjdCB4PSIxNiIgeT0iMTIuNSIgd2lkdGg9IjEuOCIgaGVpZ2h0PSIzIi8+CjxwYXRoIGQ9Ik0xMSAxOS41IEgxNC41IEwxMy40IDI1IEgxMC40IFoiLz4KPC9nPgo8L3N2Zz4K",
+"icons/clothing.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODleOCrzwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44Ku44Ki44Gu6YOo5L2N44CM44OV44Kv44CN77ya5Y2K6KKW44K344Oj44OE44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMyODM1OTMiLz4KPHBhdGggZD0iTTExLjIgNiBMNS41IDguOCBMMi44IDE0LjYgTDcuNCAxNi42IEw5LjQgMTMuNCBWMjYuNSBIMjIuNiBWMTMuNCBMMjQuNiAxNi42IEwyOS4yIDE0LjYgTDI2LjUgOC44IEwyMC44IDYgQzE5LjkgOC4zIDE4LjEgOS40IDE2IDkuNCBDMTMuOSA5LjQgMTIuMSA4LjMgMTEuMiA2IFoiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==",
 "icons/fude.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODleODhzwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44OV44OH44CN77ya57W1562G77yI5p+E77yL6YeR5YW377yL44Go44GM44Gj44Gf5q+b5YWI77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM2QTFCOUEiLz4KPGcgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgMTYgMTYpIj4KPHJlY3QgeD0iMTQuMiIgeT0iMS41IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjExLjUiIHJ4PSIxLjgiLz4KPHJlY3QgeD0iMTIuNiIgeT0iMTMuNiIgd2lkdGg9IjYuOCIgaGVpZ2h0PSI0IiByeD0iMSIvPgo8cGF0aCBkPSJNMTIuNiAxOC4zIEgxOS40IEMxOS40IDIzIDE3LjggMjYuNSAxNiAyOS41IEMxNC4yIDI2LjUgMTIuNiAyMyAxMi42IDE4LjMgWiIvPgo8L2c+Cjwvc3ZnPgo=",
+"icons/head.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCouOCv+ODnjwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44Ku44Ki44Gu6YOo5L2N44CM44Ki44K/44Oe44CN77ya44Gk44Gw5LuY44GN44Gu5bi95a2Q44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNCRjM2MEMiLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik02LjUgMjAgQzYuNSAxMyAxMC42IDguNSAxNiA4LjUgQzIxLjQgOC41IDI1LjUgMTMgMjUuNSAyMCBaIi8+CjxyZWN0IHg9IjEyLjUiIHk9IjE5IiB3aWR0aD0iMTciIGhlaWdodD0iMy42IiByeD0iMS44Ii8+CjxjaXJjbGUgY3g9IjE2IiBjeT0iOC40IiByPSIxLjYiLz4KPC9nPgo8L3N2Zz4K",
 "icons/maneuver.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODnuODi+ODpeODvOODkOODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44Oe44OL44Ol44O844OQ44O844CN77ya5bem5Y+z44Gu5omL44GrMeS4geOBmuOBpOaMgeOBoeOAgeWkluOBuOWQkeOBkeOBnzLkuIHjga7lsI/lnovpioPjga7lvaLjgYvjgonkvZzmiJDjgILlhazlvI/jgqLjg7zjg4jjg7vlhazlvI/jgqLjgqTjgrPjg7Pjga7opIfoo73jgafjga/jgarjgYQgLS0+CjxyZWN0IGNsYXNzPSJiZyIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzI4MzU5MyIvPgo8ZyBmaWxsPSIjZmZmIj4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTcuNSAxMikgcm90YXRlKC0xNCkiPgo8cmVjdCB3aWR0aD0iMTAiIGhlaWdodD0iNC42IiByeD0iMiIvPgo8cmVjdCB4PSI5LjIiIHk9IjEiIHdpZHRoPSIyLjYiIGhlaWdodD0iMi42IiByeD0iMC44Ii8+CjxwYXRoIGQ9Ik0xLjQgMy42IEg1LjggTDQuNiAxMC42IEgwLjYgWiIvPgo8L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0LjUgMTIpIHNjYWxlKC0xIDEpIHJvdGF0ZSgtMTQpIj4KPHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjQuNiIgcng9IjIiLz4KPHJlY3QgeD0iOS4yIiB5PSIxIiB3aWR0aD0iMi42IiBoZWlnaHQ9IjIuNiIgcng9IjAuOCIvPgo8cGF0aCBkPSJNMS40IDMuNiBINS44IEw0LjYgMTAuNiBIMC42IFoiLz4KPC9nPgo8L2c+Cjwvc3ZnPgo=",
 "icons/other.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOBneOBruS7ljwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC56iu5Yil44KS5rG644KB44KJ44KM44Gq44GL44Gj44Gf44OW44Kt55So77yI77yf44Oe44O844Kv77yJ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM2MTYxNjEiLz4KPHBhdGggZD0iTTExLjUgMTIgQTQuNSA0LjUgMCAxIDEgMTguNSAxNS43IEMxNyAxNi43IDE2IDE3LjYgMTYgMTkuNSBWMjAuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjI1IiByPSIxLjkiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==",
 "icons/roller.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuODreODvOODqeODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44Ot44O844Op44O844CN77ya44Oa44Oz44Kt5aGX44KK44Gu44Ot44O844Op44O877yI562S77yL5puy44GM44Gj44Gf5p+E77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMyRTdEMzIiLz4KPGcgZmlsbD0iI2ZmZiI+CjxyZWN0IHg9IjQuNSIgeT0iNSIgd2lkdGg9IjE5IiBoZWlnaHQ9IjguNSIgcng9IjIuNSIvPgo8cmVjdCB4PSIxMy41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iOSIgcng9IjIiLz4KPC9nPgo8cGF0aCBkPSJNMjMuNSA5LjIgSDI3IFYxNi41IEgxNiBWMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
 "icons/shelter.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCt+OCp+ODq+OCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K344Kn44Or44K/44O844CN77ya6ZaL44GE44Gf44GL44GV77yI55u+44Gr44KC44Gq44KL77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNBRDE0NTciLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik00IDE3IEExMiAxMiAwIDAgMSAyOCAxNyBBMyAzIDAgMCAwIDIyIDE3IEEzIDMgMCAwIDAgMTYgMTcgQTMgMyAwIDAgMCAxMCAxNyBBMyAzIDAgMCAwIDQgMTcgWiIvPgo8cmVjdCB4PSIxNS4yIiB5PSIyLjgiIHdpZHRoPSIxLjYiIGhlaWdodD0iMyIvPgo8cmVjdCB4PSIxNSIgeT0iMTYiIHdpZHRoPSIyIiBoZWlnaHQ9IjguNSIvPgo8L2c+CjxwYXRoIGQ9Ik0xNiAyNCBWMjUgQTIuNiAyLjYgMCAwIDEgMTAuOCAyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
+"icons/shoes.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCr+ODhDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44Ku44Ki44Gu6YOo5L2N44CM44Kv44OE44CN77ya5qiq44GL44KJ6KaL44Gf6YGL5YuV6Z2044Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM1RDQwMzciLz4KPGcgZmlsbD0iI2ZmZiI+CjxwYXRoIGQ9Ik00LjUgMjEuNSBWMTIuNSBDNC41IDExLjQgNS40IDEwLjUgNi41IDEwLjUgSDExLjYgQzEyLjQgMTAuNSAxMy4xIDExIDEzLjQgMTEuOCBMMTQuMyAxNC4yIEMxNC43IDE1LjIgMTUuNiAxNS45IDE2LjcgMTYuMSBMMjQuMiAxNy40IEMyNi41IDE3LjggMjggMTkuNiAyOCAyMS41IFoiLz4KPHJlY3QgeD0iMy41IiB5PSIyMi4zIiB3aWR0aD0iMjUuNSIgaGVpZ2h0PSIzLjgiIHJ4PSIxLjkiLz4KPC9nPgo8L3N2Zz4K",
 "icons/shooter.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCt+ODpeODvOOCv+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K344Ol44O844K/44O844CN77ya5rC06YmE56Cy77yI44K/44Oz44Kv5LuY44GN44Gu5pys5L2T77yL44GX44Ga44GP77yJ44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiMxNTY1QzAiLz4KPGcgZmlsbD0iI2ZmZiI+CjxyZWN0IHg9IjguNSIgeT0iNi41IiB3aWR0aD0iOCIgaGVpZ2h0PSI1IiByeD0iMiIvPgo8cmVjdCB4PSI0LjUiIHk9IjExIiB3aWR0aD0iMTciIGhlaWdodD0iNyIgcng9IjIuNSIvPgo8cmVjdCB4PSIyMC41IiB5PSIxMi42IiB3aWR0aD0iNC41IiBoZWlnaHQ9IjMuOCIgcng9IjEiLz4KPHBhdGggZD0iTTcuNSAxNyBIMTMuNSBMMTIgMjUuNSBINiBaIi8+CjxjaXJjbGUgY3g9IjI4IiBjeT0iMTQuNSIgcj0iMS42Ii8+CjwvZz4KPC9zdmc+Cg==",
 "icons/slosher.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCueODreODg+OCt+ODo+ODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K544Ot44OD44K344Oj44O844CN77ya5YK+44GR44Gf44OQ44Kx44OE44Go6aOb44Gz5Ye644GZ44GX44Ga44GP44Gu5b2i44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiNFNjUxMDAiLz4KPGcgdHJhbnNmb3JtPSJyb3RhdGUoMjggMTQgMTkpIj4KPHBhdGggZD0iTTYgMTIgQzYgNC41IDIyIDQuNSAyMiAxMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8ZyBmaWxsPSIjZmZmIj4KPHJlY3QgeD0iNC41IiB5PSIxMSIgd2lkdGg9IjE5IiBoZWlnaHQ9IjMuMiIgcng9IjEuNiIvPgo8cGF0aCBkPSJNNiAxNC44IEgyMiBMMjAuMyAyNS42IFEyMCAyNy41IDE4IDI3LjUgSDEwIFE4IDI3LjUgNy43IDI1LjYgWiIvPgo8L2c+CjwvZz4KPGcgZmlsbD0iI2ZmZiI+CjxjaXJjbGUgY3g9IjI1IiBjeT0iNyIgcj0iMi4yIi8+CjxjaXJjbGUgY3g9IjI4LjMiIGN5PSIxMS41IiByPSIxLjUiLz4KPGNpcmNsZSBjeD0iMjEuOCIgY3k9IjQuMyIgcj0iMS4zIi8+CjwvZz4KPC9zdmc+Cg==",
 "icons/spinner.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIj4KPHRpdGxlPuOCueODlOODiuODvDwvdGl0bGU+CjwhLS0g44K544OX44Op44OO44O844OI55So44Gu6Ieq5L2c44Ki44Kk44Kz44Oz44CC44OW44Kt56iu5Yil44CM44K544OU44OK44O844CN77ya5q2j6Z2i44GL44KJ6KaL44Gf5Zue44KL6YqD6Lqr44Gu5p2f77yI56m044Gu5Lim44KT44Gg6IO077yJ44Go5Zue6Lui44Gu55+i5Y2w44GL44KJ5L2c5oiQ44CC5YWs5byP44Ki44O844OI44O75YWs5byP44Ki44Kk44Kz44Oz44Gu6KSH6KO944Gn44Gv44Gq44GEIC0tPgo8cmVjdCBjbGFzcz0iYmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgcng9IjgiIGZpbGw9IiM0RTM0MkUiLz4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iOC41IiBmaWxsPSIjZmZmIi8+CjxnIGZpbGw9IiM0RTM0MkUiPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjExLjQiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxOS45OCIgY3k9IjEzLjciIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxOS45OCIgY3k9IjE4LjMiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjIwLjYiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxMi4wMiIgY3k9IjE4LjMiIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxMi4wMiIgY3k9IjEzLjciIHI9IjEuNyIvPgo8Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxLjIiLz4KPC9nPgo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik00LjcyIDExLjkgQTEyIDEyIDAgMCAxIDIwLjEgNC43MiIvPgo8cGF0aCBkPSJNMjcuMjggMjAuMSBBMTIgMTIgMCAwIDEgMTEuOSAyNy4yOCIvPgo8L2c+CjxnIGZpbGw9IiNmZmYiPgo8cG9seWdvbiBwb2ludHM9IjIyLjczLDUuNjggMjAuNzgsMi44NCAxOS40Miw2LjYiLz4KPHBvbHlnb24gcG9pbnRzPSI5LjI3LDI2LjMyIDExLjIyLDI5LjE2IDEyLjU4LDI1LjQiLz4KPC9nPgo8L3N2Zz4K",
@@ -2274,11 +2497,17 @@ window.SPLA_NOTE_ASSETS = {
     return b;
   }
 
-  // アイコン画像（icons/ の自作SVG）。代替テキスト（alt）に種別名を必ず入れる
-  function iconImg(icon, cls) {
-    return el("img", { class: cls, src: assetSrc(icon.src), alt: icon.label });
+  // アイコン画像（icons/ の自作SVG）。代替テキスト（alt）は種別名・部位名。すぐ横に同じ名前の文字があるときだけ alt="" を渡す
+  function iconImg(icon, cls, alt) {
+    return el("img", { class: cls, src: assetSrc(icon.src), alt: alt === undefined ? icon.label : alt });
   }
   const typeIcon = (type, cls) => iconImg(core.weaponTypeIcon(type), cls || "type-icon");
+
+  // ステージの色（style.css の .st-t0〜.st-t7）。データの並び順で決めるので、一覧の隣どうしは別の色になり、
+  // 同じステージは一覧・選んだカード・メモのチップで同じ色。一覧にないステージは灰色（.st-tx）
+  const STAGE_TONES = 8;
+  const stageOrder = new Map(DATA.stages.concat(DATA.salmonStages).map((s, i) => [s, i]));
+  const stageTone = (name) => "st-t" + (stageOrder.has(name) ? stageOrder.get(name) % STAGE_TONES : "x");
 
   let toastTimer = 0;
   function toast(msg, isError) {
@@ -2493,10 +2722,55 @@ window.SPLA_NOTE_ASSETS = {
     const cur = state.sel.stage;
     fillSelect($("stage"), "指定なし", stageGroups(), cur, stageNames.has(cur) ? "このルールでは使わないステージ" : "一覧にない名前");
     renderMap();
+    renderStageList();
   }
 
+  // ---------- ステージ一覧（カード。押すとセレクトと同じく選ばれる） ----------
+  // ルールが変わったとき（並びが変わる）だけ作り直す。選択が変わったときは印（aria-current）だけ付け替え、押したカードからフォーカスを外さない
+  let stageButtons = [];
+  let stageListRule = null; // 一覧を作ったときのルール
+
+  function stageButton(name) {
+    const m = core.findMap(DATA.maps, name, state.sel.rule);
+    const thumb = m ? el("img", { class: "st-img", src: assetSrc(m.path), alt: "" }) : null; // 名前は横の文字で読むので alt は空
+    if (thumb) {
+      thumb.addEventListener("error", () => {
+        thumb.hidden = true; // 読めない画像は消して、ステージの色の地に戻す
+      });
+    }
+    const b = el("button", { type: "button", class: "st-card " + stageTone(name) }, [thumb, el("span", { class: "st-name", text: name })]);
+    b.addEventListener("click", () => {
+      state.sel.stage = name;
+      onSelectionChange();
+    });
+    stageButtons.push({ name: name, button: b });
+    return b;
+  }
+
+  function renderStageList() {
+    if (stageListRule !== state.sel.rule) {
+      stageListRule = state.sel.rule;
+      stageButtons = [];
+      let count = 0;
+      const groups = stageGroups().map((g) => {
+        count += g.items.length;
+        return el("div", { class: "st-group" }, [
+          g.label ? el("h3", { class: "st-head", text: g.label }) : null,
+          el("ul", { class: "st-items" }, g.items.map((s) => el("li", null, [stageButton(s)]))),
+        ]);
+      });
+      $("stageList").replaceChildren.apply($("stageList"), groups);
+      $("stageListCount").textContent = "（" + count + "件）";
+    }
+    for (const x of stageButtons) {
+      if (x.name === state.sel.stage) x.button.setAttribute("aria-current", "true");
+      else x.button.removeAttribute("aria-current");
+    }
+  }
+
+  // 画像の無いステージ・読めない画像の枠（ステージの色の地に名前）
   function mapPlaceholder(stage, message) {
-    return el("div", { class: "map-placeholder" }, [el("span", { class: "map-stage", text: stage }), el("span", { class: "map-note", text: message })]);
+    return el("div", { class: "map-placeholder " + stageTone(stage) }, [el("span", { class: "map-stage", text: stage }), el("span", { class: "map-note", text: message })]);
   }
 
   // 選んだステージのマップ。画像が無いステージは枠だけ出す（画像は splatoon-board/maps/ に置いて data.js を作り直すと出る）
@@ -2523,8 +2797,28 @@ window.SPLA_NOTE_ASSETS = {
   }
 
   // ---------- ギア（名前とギアパワー構成） ----------
-  const powerSelects = {}; // 種類 → {main, subs:[...]}
+  const powerSelects = {}; // 種類 → {main, subs:[...], icons:[メイン・サブ1〜3のアイコンの入れ物]}
   const isMainFor = (cat, name) => ABIL.exclusive[cat].indexOf(name) >= 0 || ABIL.common.indexOf(name) >= 0;
+
+  // ギアパワーのアイコン（自作：色つきの丸＋略称。core.abilityIcon）。空きは点線の丸。
+  // 一覧にない名前・その欄には付かない名前は消さずに印（pw-odd）を付ける。読み上げは略さない名前
+  function powerIcon(cat, name, isMain) {
+    const a = core.abilityIcon(name);
+    const odd = !!a.name && !(isMain ? isMainFor(cat, a.name) : ABIL.common.indexOf(a.name) >= 0);
+    const label = (isMain ? "メイン：" : "サブ：") + (a.name ? a.name + (odd ? "（この欄には付かない・一覧にない名前）" : "") : "空き");
+    return el("span", {
+      class: "pw " + (isMain ? "pw-main" : "pw-sub") + " pwt-" + a.tone + " n" + core.charCount(a.short) + (odd ? " pw-odd" : ""),
+      role: "img",
+      "aria-label": label,
+      title: label,
+      text: a.short,
+    });
+  }
+
+  // 1部位分のアイコン（メイン1＋サブ3）
+  function powerRow(cat, p) {
+    return el("span", { class: "pw-row" }, [powerIcon(cat, p.main, true)].concat(p.subs.map((s) => powerIcon(cat, s, false))));
+  }
 
   // ギアの元々のメイン（選択肢にないものは ""）
   function defaultMain(cat, name) {
@@ -2548,9 +2842,17 @@ window.SPLA_NOTE_ASSETS = {
         });
         subs.push(s);
       }
-      powerSelects[c.key] = { main: main, subs: subs };
-      const rows = [el("label", { class: "power-row power-main" }, [el("span", { class: "power-name", text: "メイン" }), main])].concat(
-        subs.map((s, i) => el("label", { class: "power-row" }, [el("span", { class: "power-name", text: "サブ" + (i + 1) }), s])),
+      // セレクトの左に今のギアパワーのアイコン（中身は renderPowers で入れ替える。セレクトは作り直さないのでフォーカスが外れない）。
+      // 名前はセレクトが読み上げるので、アイコンは読み上げない
+      const icons = [];
+      const iconSlot = () => {
+        const s = el("span", { class: "pw-slot", "aria-hidden": "true" });
+        icons.push(s);
+        return s;
+      };
+      powerSelects[c.key] = { main: main, subs: subs, icons: icons };
+      const rows = [el("label", { class: "power-row power-main" }, [iconSlot(), el("span", { class: "power-name", text: "メイン" }), main])].concat(
+        subs.map((s, i) => el("label", { class: "power-row" }, [iconSlot(), el("span", { class: "power-name", text: "サブ" + (i + 1) }), s])),
       );
       $("powers-" + c.key).replaceChildren.apply($("powers-" + c.key), rows);
     }
@@ -2570,6 +2872,8 @@ window.SPLA_NOTE_ASSETS = {
       label + "には付かない・一覧にない名前",
     );
     ps.subs.forEach((s, i) => fillSelect(s, "—（空き）", [{ label: "", items: ABIL.common }], p.subs[i], "サブには付かない・一覧にない名前"));
+    ps.icons[0].replaceChildren(powerIcon(cat, p.main, true));
+    ps.subs.forEach((s, i) => ps.icons[i + 1].replaceChildren(powerIcon(cat, p.subs[i], false)));
   }
 
   function renderGear(cat) {
@@ -2594,6 +2898,84 @@ window.SPLA_NOTE_ASSETS = {
     }
     const n = GEAR_CATS.filter((c) => state.sel[c.key] || core.slotHasPowers(state.sel.powers[c.key])).length;
     $("gearCount").textContent = n ? "：" + n + "つ選択中" : "";
+    renderLoadout();
+  }
+
+  // ---------- ブキとギアのカード（見本の「カードで並べて一目で分かる」形。絵は自作アイコンと文字だけ） ----------
+  // 選ぶ欄の4枚（押すとその選ぶ欄へ移る）と、メモ一覧の小さいカード（指定のある部位だけ）で同じ中身を使う
+  const CARD_KEYS = ["weapon"].concat(GEAR_CATS.map((c) => c.key));
+  const cardUsed = (x, key) => !!x[key] || (key !== "weapon" && core.slotHasPowers(x.powers[key]));
+
+  // カードの中身：アイコン・部位名・名前・補足（ブキの種別／ギアのブランド）・ギアパワーのアイコン（ギアだけ）
+  function cardBody(key, x, emptyName) {
+    const name = x[key];
+    let icon;
+    let sub = "";
+    if (key === "weapon") {
+      const t = typeOfWeapon.get(name);
+      icon = name ? typeIcon(t, "lo-icon") : el("span", { class: "lo-icon lo-icon-empty" });
+      if (name) sub = t || "一覧にないブキ";
+    } else {
+      const g = gearByName[key].get(name);
+      icon = iconImg(core.gearPartIcon(key), name ? "lo-icon" : "lo-icon lo-dim");
+      if (name) sub = g ? g.brand : "一覧にないギア";
+    }
+    return [
+      icon,
+      el("span", { class: "lo-part", text: core.SLOT_LABELS[key] }),
+      el("span", { class: name ? "lo-name" : "lo-name lo-none", text: name || emptyName }),
+      sub ? el("span", { class: "lo-sub", text: sub }) : null,
+      key === "weapon" ? null : powerRow(key, x.powers[key]),
+    ].filter(Boolean);
+  }
+
+  // カードの読み上げ用の説明（ギアパワーは略さない名前で）
+  function cardLabel(key, x, emptyName) {
+    const name = x[key];
+    let s = core.SLOT_LABELS[key] + "：" + (name || emptyName);
+    if (key === "weapon") return name ? s + "（" + (typeOfWeapon.get(name) || "一覧にないブキ") + "）" : s;
+    if (name && !gearByName[key].has(name)) s += "（一覧にないギア）";
+    const p = x.powers[key];
+    if (core.slotHasPowers(p)) s += "。ギアパワー メイン：" + (p.main || "空き") + "、サブ：" + p.subs.map((v) => v || "空き").join("・");
+    return s;
+  }
+
+  const loadoutCards = {}; // ブキ・部位 → 選ぶ欄のカード（ボタン。作るのは1回だけで、中身を入れ替える）
+
+  function buildLoadout() {
+    const nodes = CARD_KEYS.map((key) => {
+      const b = el("button", { type: "button", class: "lo-card lo-" + key });
+      b.addEventListener("click", () => openEditor(key));
+      loadoutCards[key] = b;
+      return b;
+    });
+    $("loadout").replaceChildren.apply($("loadout"), nodes);
+  }
+
+  function renderLoadout() {
+    for (const key of CARD_KEYS) {
+      const b = loadoutCards[key];
+      b.className = "lo-card lo-" + key + (cardUsed(state.sel, key) ? " is-set" : "");
+      b.setAttribute("aria-label", cardLabel(key, state.sel, "未選択") + "（押すと選ぶ欄へ）");
+      b.replaceChildren.apply(b, cardBody(key, state.sel, "未選択"));
+    }
+  }
+
+  // カードを押したとき：その選ぶ欄へ移る（ギアは折りたたみを開く）。
+  // セレクトにはフォーカスしない（スマホで選択肢の一覧が勝手に開かないように）。欄そのものにフォーカスを移す
+  function openEditor(cat) {
+    const target = cat === "weapon" ? $("weaponPick") : $("gearSlot-" + cat);
+    if (cat !== "weapon") $("gearBox").open = true;
+    target.scrollIntoView({ block: "start" });
+    target.focus({ preventScroll: true });
+  }
+
+  // メモ一覧の小さいカード（ブキ・ギアのうち指定のある部位だけ）。無ければ null。中身は絵として1つの説明で読む
+  function loadoutMini(n) {
+    const cards = CARD_KEYS.filter((key) => cardUsed(n, key)).map((key) =>
+      el("div", { class: "lo-card lo-" + key + " is-set", role: "img", "aria-label": cardLabel(key, n, "ギア指定なし") }, cardBody(key, n, "ギア指定なし")),
+    );
+    return cards.length ? el("div", { class: "lo-grid lo-mini" }, cards) : null;
   }
 
   // ---------- メモ（編集欄と一覧） ----------
@@ -2604,28 +2986,28 @@ window.SPLA_NOTE_ASSETS = {
     c.className = n > core.LIMITS.memo ? "count over" : "count";
   }
 
-  // 対象のチップ。ブキは種別アイコン付き（一覧にないブキには付けない）
+  // メモ一覧のチップ（ルールとステージ。ブキ・ギアはカードで出す）。ステージはステージのカードと同じ色
   function chipOf(p) {
-    const t = p.key === "weapon" ? typeOfWeapon.get(p.value) : undefined;
-    return el("span", { class: "chip chip-" + p.key }, [t ? typeIcon(t, "type-icon chip-icon") : null, document.createTextNode(p.label + "：" + shownValue(p))]);
+    return el("span", { class: "chip chip-" + p.key + (p.key === "stage" ? " " + stageTone(p.value) : ""), text: p.label + "：" + shownValue(p) });
   }
 
-  // ギアパワー構成（部位ごと。2部位以上なら合計も）。チップとは別の行に出す
-  function powerList(powers) {
-    const lines = core.describePowers(powers).map((p) => el("li", { text: p.label + "：" + p.text }));
-    if (lines.length > 1) lines.push(el("li", { class: "power-total", text: "合計：" + core.powerTotalsText(powers) }));
-    return lines.length ? el("ul", { class: "note-powers", "aria-label": "ギアパワー構成" }, lines) : null;
+  // ギアパワーの合計（「メイン.サブ」の個数。略さない名前で）。部位ごとの並びはカードのアイコンで見る。無ければ null
+  function powerTotalsLine(powers) {
+    const t = core.powerTotalsText(powers);
+    return t ? el("p", { class: "note-powers", text: "合計：" + t }) : null;
   }
 
   function noteItem(n) {
-    const chips = core.describe(n).map(chipOf);
-    if (!chips.length) chips.push(el("span", { class: "chip", text: "共通メモ" }));
+    const parts = core.describe(n);
+    const chips = parts.filter((p) => p.key === "rule" || p.key === "stage").map(chipOf);
+    if (!parts.length) chips.push(el("span", { class: "chip", text: "共通メモ" }));
     const created = core.formatDate(n.createdAt);
     const updated = core.formatDate(n.updatedAt);
     const when = updated && updated !== created ? created + " 作成・" + updated + " 更新" : created + " 作成";
     return el("li", { class: n.id === state.editingId ? "item note editing" : "item note" }, [
-      el("div", { class: "chips" }, chips),
-      powerList(n.powers),
+      chips.length ? el("div", { class: "chips" }, chips) : null,
+      loadoutMini(n),
+      powerTotalsLine(n.powers),
       el("p", { class: "item-text", text: n.text }),
       el("div", { class: "item-foot" }, [
         el("span", { class: "when", text: when }),
@@ -2845,7 +3227,8 @@ window.SPLA_NOTE_ASSETS = {
   }
 
   // ---------- つなぎこみ ----------
-  // ルール・種別タイルのつなぎこみは ruleTile / typeTile の中、ギアパワーは buildPowerSelects の中
+  // ルール・種別タイルのつなぎこみは ruleTile / typeTile の中、ギアパワーは buildPowerSelects の中、
+  // ブキとギアのカードは buildLoadout の中、ステージ一覧のカードは stageButton の中
   const weaponQuery = $("weaponQuery");
   weaponQuery.addEventListener("input", () => {
     state.weaponQuery = weaponQuery.value;
@@ -2917,6 +3300,9 @@ window.SPLA_NOTE_ASSETS = {
   buildRuleTiles();
   buildTypeTiles();
   buildPowerSelects();
+  buildLoadout();
+  // ギアの選ぶ欄の見出しに部位のアイコン（すぐ横に部位名があるので alt は空）
+  for (const c of GEAR_CATS) $("gearTitle-" + c.key).replaceChildren(iconImg(core.gearPartIcon(c.key), "part-icon", ""), c.label);
   renderWeaponList();
   onlyRelated.checked = state.onlyRelated;
   $("memoText").value = draft.text;
