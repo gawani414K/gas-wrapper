@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>スロッシャー</title>
+<!-- スプラノート用の自作アイコン。ブキ種別「スロッシャー」：傾けたバケツと飛び出すしずくの形から作成。公式アート・公式アイコンの複製ではない -->
+<rect class="bg" width="32" height="32" rx="8" fill="#E65100"/>
+<g transform="rotate(28 14 19)">
+<path d="M6 12 C6 4.5 22 4.5 22 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+<g fill="#fff">
+<rect x="4.5" y="11" width="19" height="3.2" rx="1.6"/>
+<path d="M6 14.8 H22 L20.3 25.6 Q20 27.5 18 27.5 H10 Q8 27.5 7.7 25.6 Z"/>
+</g>
+</g>
+<g fill="#fff">
+<circle cx="25" cy="7" r="2.2"/>
+<circle cx="28.3" cy="11.5" r="1.5"/>
+<circle cx="21.8" cy="4.3" r="1.3"/>
+</g>
+</svg>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 849" width="1200" height="849" font-family="sans-serif">
+<title>すじこジャンクション跡（サーモンラン）自作の概略図</title>
+<style>.c0{fill:#bfe0ee}.c1{fill:#efe8cf;stroke:#a79a72;stroke-width:3;stroke-linejoin:round}.c2{fill:#000000;fill-opacity:0.18}.c3{fill:#bda26a;stroke:#6f5d33;stroke-width:3;stroke-linejoin:round}.c4{fill:#f3ead0;stroke:#8d7a47;stroke-width:3;stroke-linejoin:round}.c5{fill:#5a4a2a;fill-opacity:0.85}.c6{fill:#8d949a;stroke:#4d555b;stroke-width:2.5;stroke-linejoin:round}.c7{fill:#3f9aa8;stroke:#5b3a1c;stroke-width:2.5;stroke-linejoin:round}.c8{fill:#d9793a;stroke:#5b3a1c;stroke-width:2.5;stroke-linejoin:round}.c9{fill:#f3c623;stroke:#8a6a00;stroke-width:4;stroke-linejoin:round}.c10{fill:#fffbe6;stroke:#8a6a00;stroke-width:2;stroke-linejoin:round}.c11{fill:#2f6fd0;stroke:#ffffff;stroke-width:3;stroke-linejoin:round}.c12{fill:#ffffff}.c13{fill:#ffffff;fill-opacity:0.94}.c14{fill:#efe8cf;stroke:#a79a72;stroke-width:2.5;stroke-linejoin:round}.c15{fill:#dcc891;stroke:#8d7a47;stroke-width:2.5;stroke-linejoin:round}.c16{fill:#bda26a;stroke:#6f5d33;stroke-width:2.5;stroke-linejoin:round}.c17{fill:#f3ead0;stroke:#8d7a47;stroke-width:2.5;stroke-linejoin:round}.c18{fill:#f3c623;stroke:#8a6a00;stroke-width:2.5;stroke-linejoin:round}.c19{fill:#fffbe6;stroke:#8a6a00;stroke-width:1.5;stroke-linejoin:round}.c20{fill:#2f6fd0;stroke:#ffffff;stroke-width:2;stroke-linejoin:round}</style>
+<polygon class="c0" points="0,0 1200,0 1200,849 0,849"/>
+<path d="M100 0L100 800 M200 0L200 800 M300 0L300 800 M400 0L400 800 M500 0L500 800 M600 0L600 800 M700 0L700 800 M800 0L800 800 M900 0L900 800 M1000 0L1000 800 M1100 0L1100 800 M0 100L1200 100 M0 200L1200 200 M0 300L1200 300 M0 400L1200 400 M0 500L1200 500 M0 600L1200 600 M0 700L1200 700" stroke="#a8cbdb" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+<polygon class="c1" points="100,70 1100,70 1140,110 1140,750 1100,790 100,790 60,750 60,110"/>
+<ellipse class="c0" cx="180" cy="690" rx="110" ry="55"/>
+<ellipse class="c0" cx="1020" cy="690" rx="110" ry="55"/>
+<polygon class="c2" points="65,307 885,307 885,417 65,417"/>
+<polygon class="c3" points="60,300 880,300 880,410 60,410"/>
+<polygon class="c2" points="965,307 1145,307 1145,417 965,417"/>
+<polygon class="c3" points="960,300 1140,300 1140,410 960,410"/>
+<polygon class="c2" points="525,77 685,77 685,307 525,307"/>
+<polygon class="c3" points="520,70 680,70 680,300 520,300"/>
+<polygon class="c4" points="520,410 680,410 680,570 520,570"/>
+<path d="M523 423L677 423 M523 436L677 436 M523 449L677 449 M523 462L677 462 M523 475L677 475 M523 488L677 488 M523 501L677 501 M523 514L677 514 M523 527L677 527 M523 540L677 540 M523 553L677 553" stroke="#a99565" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<polygon class="c5" points="600,475 585,505 615,505"/>
+<polygon class="c4" points="200,410 300,410 300,520 200,520"/>
+<path d="M203 423L297 423 M203 436L297 436 M203 449L297 449 M203 462L297 462 M203 475L297 475 M203 488L297 488 M203 501L297 501 M203 514L297 514" stroke="#a99565" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<polygon class="c5" points="250,450 235,480 265,480"/>
+<polygon class="c4" points="1000,410 1100,410 1100,520 1000,520"/>
+<path d="M1003 423L1097 423 M1003 436L1097 436 M1003 449L1097 449 M1003 462L1097 462 M1003 475L1097 475 M1003 488L1097 488 M1003 501L1097 501 M1003 514L1097 514" stroke="#a99565" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<polygon class="c5" points="1050,450 1035,480 1065,480"/>
+<ellipse class="c6" cx="120" cy="428" rx="11" ry="11"/>
+<ellipse class="c6" cx="380" cy="428" rx="11" ry="11"/>
+<ellipse class="c6" cx="780" cy="428" rx="11" ry="11"/>
+<ellipse class="c6" cx="940" cy="428" rx="11" ry="11"/>
+<ellipse class="c6" cx="500" cy="150" rx="11" ry="11"/>
+<ellipse class="c6" cx="700" cy="150" rx="11" ry="11"/>
+<polygon class="c7" points="150,540 210,540 210,570 150,570"/>
+<path d="M170 542L170 568 M190 542L190 568" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="330,620 390,620 390,650 330,650"/>
+<path d="M350 622L350 648 M370 622L370 648" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="860,560 920,560 920,590 860,590"/>
+<path d="M880 562L880 588 M900 562L900 588" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c7" points="990,600 1050,600 1050,630 990,630"/>
+<path d="M1010 602L1010 628 M1030 602L1030 628" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="450,690 510,690 510,720 450,720"/>
+<path d="M470 692L470 718 M490 692L490 718" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="700,650 760,650 760,680 700,680"/>
+<path d="M720 652L720 678 M740 652L740 678" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="110,120 170,120 170,150 110,150"/>
+<path d="M130 122L130 148 M150 122L150 148" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c8" points="1030,120 1090,120 1090,150 1030,150"/>
+<path d="M1050 122L1050 148 M1070 122L1070 148" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<polygon class="c7" points="900,220 950,220 950,250 900,250"/>
+<path d="M916.7 222L916.7 248 M933.3 222L933.3 248" stroke="#5b3a1c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+<ellipse class="c9" cx="600" cy="355" rx="30" ry="30"/>
+<ellipse class="c10" cx="600" cy="356" rx="11" ry="15"/>
+<polygon class="c11" points="562,734 638,734 638,770 562,770"/>
+<polygon class="c12" points="600,741 588,761 612,761"/>
+<polygon class="c13" points="0,800 1200,800 1200,849 0,849"/>
+<path d="M0 800L1200 800" stroke="#a79a72" stroke-width="2" stroke-linecap="round" fill="none"/>
+<polygon class="c14" points="24,813.5 54,813.5 54,835.5 24,835.5"/>
+<text x="62" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">低地</text>
+<polygon class="c15" points="140,813.5 170,813.5 170,835.5 140,835.5"/>
+<text x="178" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">中段</text>
+<polygon class="c16" points="256,813.5 286,813.5 286,835.5 256,835.5"/>
+<text x="294" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">高台</text>
+<polygon class="c17" points="372,813.5 402,813.5 402,835.5 372,835.5"/>
+<polygon class="c5" points="387,816.5 378,832.5 396,832.5"/>
+<text x="410" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">坂</text>
+<ellipse class="c18" cx="479" cy="824.5" rx="14" ry="14"/>
+<ellipse class="c19" cx="479" cy="825.5" rx="5" ry="7"/>
+<text x="502" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">カゴ</text>
+<polygon class="c20" points="580,812.5 610,812.5 610,836.5 580,836.5"/>
+<polygon class="c12" points="595,817.5 587,831.5 603,831.5"/>
+<text x="618" y="832.5" font-size="24" fill="#3a3326" text-anchor="start">出撃</text>
+<text x="1176" y="832.5" font-size="24" fill="#6b6350" text-anchor="end">自作の概略図（目安）</text>
+</svg>

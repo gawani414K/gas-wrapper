@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>チャージャー</title>
+<!-- スプラノート用の自作アイコン。ブキ種別「チャージャー」：スコープ付きの長い銃身の形から作成。公式アート・公式アイコンの複製ではない -->
+<rect class="bg" width="32" height="32" rx="8" fill="#00695C"/>
+<g fill="#fff">
+<path d="M3.5 15.5 H10 V21 L4.8 23 Q3.5 23.3 3.5 22 Z"/>
+<rect x="9" y="15" width="9" height="5" rx="1"/>
+<rect x="17" y="16.2" width="11.5" height="2.6" rx="1.3"/>
+<rect x="10" y="9.5" width="10" height="3.6" rx="1.8"/>
+<rect x="12" y="12.5" width="1.8" height="3"/>
+<rect x="16" y="12.5" width="1.8" height="3"/>
+<path d="M11 19.5 H14.5 L13.4 25 H10.4 Z"/>
+</g>
+</svg>

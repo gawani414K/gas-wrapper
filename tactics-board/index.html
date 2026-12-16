@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>スプラ戦術ボード（試作）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>スプラ戦術ボード <small>試作</small></h1>
+  <div class="sel">
+    <label>ルール <select id="rule"></select></label>
+    <label>ステージ <select id="stage"></select></label>
+    <span id="layers" class="layers" aria-label="図面の階層"></span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="board">
+    <div class="toolbar" role="toolbar" aria-label="描画ツール">
+      <button id="tool-move" class="tool on" data-tool="move" title="ブキ駒を動かす">移動</button>
+      <button id="tool-pen" class="tool" data-tool="pen" title="線を描く">ペン</button>
+      <button id="tool-eraser" class="tool" data-tool="eraser" title="線を消す">消しゴム</button>
+      <span class="sep"></span>
+      <span id="colors" class="colors"></span>
+      <label class="w">太さ
+        <select id="width"><option value="4">細</option><option value="8" selected>中</option><option value="14">太</option></select>
+      </label>
+      <span class="sep"></span>
+      <button id="undo" title="ひとつ前に戻す">元に戻す</button>
+      <button id="clear" title="このフレームの線とブキを全部消す">全消し</button>
+      <label class="chk"><input type="checkbox" id="showRange" checked> 射程円</label>
+    </div>
+    <div class="canvas-wrap"><canvas id="cv" width="1200" height="849"></canvas></div>
+    <div id="status" class="status" role="status"></div>
+
+    <div class="frames">
+      <span class="lbl">フレーム</span>
+      <span id="frameChips" class="chips"></span>
+      <button id="frameAdd" title="いまのフレームをコピーして次に追加">＋追加</button>
+      <button id="frameDel" title="いまのフレームを削除">削除</button>
+      <button id="play" class="primary">▶ 再生</button>
+    </div>
+    <div class="actions">
+      <button id="savePng">画像として保存</button>
+      <button id="reqBtn">要望を送る</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>ブキを置く</h2>
+    <div class="team">
+      <label><input type="radio" name="team" value="a" checked> <span class="dot a"></span>味方</label>
+      <label><input type="radio" name="team" value="b"> <span class="dot b"></span>敵</label>
+    </div>
+    <div class="filters">
+      <select id="wtype"></select>
+      <input id="wsearch" type="search" placeholder="ブキ名で検索" autocomplete="off">
+    </div>
+    <div id="armed" class="armed hidden"><span id="armedName"></span> <button id="disarm">解除</button></div>
+    <ul id="wlist" class="wlist"></ul>
+    <div id="sel" class="selbox hidden">選択中: <b id="selName"></b>
+      <button id="selTeam">チーム切替</button> <button id="selDel">削除</button></div>
+    <p class="note">射程円は目安です（公式数値ではなく、マップ幅に対する概算）。ステージ図面はこのボード用の手元図面です。</p>
+  </aside>
+</main>
+
+<dialog id="reqDlg">
+  <form method="dialog">
+    <h3>要望ボタン</h3>
+    <p class="note">この端末の中に保存します（制作者への自動送信はしません）。</p>
+    <textarea id="reqText" rows="4" placeholder="こうしてほしい、を書く"></textarea>
+    <div class="dlg-actions"><button type="button" id="reqSave" class="primary">保存</button> <button value="close">閉じる</button></div>
+    <ul id="reqList" class="reqlist"></ul>
+  </form>
+</dialog>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

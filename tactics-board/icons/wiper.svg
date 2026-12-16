@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>ワイパー</title>
+<!-- スプラノート用の自作アイコン。ブキ種別「ワイパー」：刀（つば＋まっすぐな刃）と、ふり抜いた軌跡（三日月形）から作成。公式アート・公式アイコンの複製ではない -->
+<rect class="bg" width="32" height="32" rx="8" fill="#455A64"/>
+<g fill="#fff">
+<g transform="rotate(-45 16 16)">
+<path d="M12.5 14.4 H26.5 L29.5 16 L26.5 17.6 H12.5 Z"/>
+<rect x="10.2" y="11" width="2.4" height="10" rx="1.2"/>
+<rect x="3" y="14.5" width="7.6" height="3" rx="1.5"/>
+</g>
+<path d="M4 20 A12 12 0 0 1 20 4 A16 16 0 0 0 4 20 Z"/>
+</g>
+</svg>

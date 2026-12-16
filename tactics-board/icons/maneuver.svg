@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>マニューバー</title>
+<!-- スプラノート用の自作アイコン。ブキ種別「マニューバー」：左右の手に1丁ずつ持ち、外へ向けた2丁の小型銃の形から作成。公式アート・公式アイコンの複製ではない -->
+<rect class="bg" width="32" height="32" rx="8" fill="#283593"/>
+<g fill="#fff">
+<g transform="translate(17.5 12) rotate(-14)">
+<rect width="10" height="4.6" rx="2"/>
+<rect x="9.2" y="1" width="2.6" height="2.6" rx="0.8"/>
+<path d="M1.4 3.6 H5.8 L4.6 10.6 H0.6 Z"/>
+</g>
+<g transform="translate(14.5 12) scale(-1 1) rotate(-14)">
+<rect width="10" height="4.6" rx="2"/>
+<rect x="9.2" y="1" width="2.6" height="2.6" rx="0.8"/>
+<path d="M1.4 3.6 H5.8 L4.6 10.6 H0.6 Z"/>
+</g>
+</g>
+</svg>

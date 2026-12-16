@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<title>すべて</title>
+<!-- スプラノート用の自作アイコン。種別の絞り込み「すべて」（4つの四角）。公式アート・公式アイコンの複製ではない -->
+<rect class="bg" width="32" height="32" rx="8" fill="#1F2330"/>
+<g fill="#fff">
+<rect x="7" y="7" width="7.5" height="7.5" rx="2"/>
+<rect x="17.5" y="7" width="7.5" height="7.5" rx="2"/>
+<rect x="7" y="17.5" width="7.5" height="7.5" rx="2"/>
+<rect x="17.5" y="17.5" width="7.5" height="7.5" rx="2"/>
+</g>
+</svg>
